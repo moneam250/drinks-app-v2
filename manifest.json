@@ -1,0 +1,11 @@
+{
+  "name": "إدارة طلبات المشاريب v2",
+  "short_name": "المشاريب v2",
+  "start_url": "./index2.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6f0",
+  "theme_color": "#4a2e1b",
+  "dir": "rtl",
+  "lang": "ar"
+}
