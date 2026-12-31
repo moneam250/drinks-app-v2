@@ -111,6 +111,14 @@
     #currentCartList .cart-item { justify-content: flex-start; margin-top: 8px; gap: 14px; }
     #orderFields:has(> #adminPersonPickerWrap.hidden) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     @media (max-width: 820px) { #orderFields:has(> #adminPersonPickerWrap.hidden) { grid-template-columns: 1fr; } }
+    #loginCard select, #loginCard input { width: 100%; }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .auth-tabs button { flex: 1; justify-content: center; }
+    .quick-wrap { position: relative; margin-top: 4px; }
+    .quick-wrap input { width: 100%; }
+    .quick-results { position: absolute; inset-inline: 0; top: 100%; z-index: 50; background: #fff; border: 1px solid var(--border); border-radius: 10px; max-height: 260px; overflow-y: auto; box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+    .quick-results div { padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--border); }
+    .quick-results div:hover { background: var(--surface-alt); }
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 0.83rem; }
     .modal-backdrop {
@@ -145,16 +153,36 @@
 
     <!-- شاشة الدخول -->
     <section class="card" id="loginCard">
-      <h3 style="color:var(--primary);margin-bottom:10px;">تسجيل الدخول</h3>
-      <div class="grid-2" style="margin-bottom:10px;">
-        <input id="loginUser" placeholder="اسم المستخدم" autocomplete="username" />
-        <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+      <div class="auth-tabs">
+        <button class="btn btn-primary" id="tabLogin" onclick="showAuth('login')">تسجيل دخول</button>
+        <button class="btn btn-soft" id="tabRegister" onclick="showAuth('register')">تسجيل حساب جديد</button>
       </div>
-      <div class="row">
-        <button class="btn btn-primary" onclick="loginWithPassword()">دخول + إثبات حضور اليوم</button>
-        <button class="btn btn-accent" onclick="loginWithBiometric()">دخول بالبصمة</button>
+      <label class="muted">المكان*</label>
+      <select id="loginPlace" style="margin:4px 0 10px;">
+        <option value="">-- اختر المكان --</option>
+        <option value="ونس">ونس</option>
+        <option value="بنسوار 1">بنسوار 1</option>
+        <option value="بنسوار 2">بنسوار 2</option>
+      </select>
+      <div id="loginForm">
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input id="loginUser" placeholder="اسم المستخدم" autocomplete="username" />
+          <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" onclick="loginWithPassword()">دخول + إثبات حضور اليوم</button>
+          <button class="btn btn-accent" onclick="loginWithBiometric()">دخول بالبصمة</button>
+        </div>
+        <p class="muted" style="margin-top:8px;">البصمة تُربط بجهازك بعد أول دخول ناجح بالباسورد.</p>
       </div>
-      <p class="muted" style="margin-top:8px;">البصمة تُربط بجهازك بعد أول دخول ناجح بالباسورد.</p>
+      <div id="registerForm" class="hidden">
+        <div class="grid-3" style="margin-bottom:10px;">
+          <input id="regName" placeholder="الاسم*" />
+          <input id="regUser" placeholder="اسم المستخدم* (بدون مسافات)" autocomplete="off" />
+          <input id="regPass" type="password" placeholder="كلمة المرور* (3 حروف على الأقل)" autocomplete="new-password" />
+        </div>
+        <button class="btn btn-green" onclick="registerAccount()">إنشاء الحساب والدخول</button>
+      </div>
     </section>
 
     <!-- شريط التاريخ والأيام المسجلة وسيستم المكان -->
@@ -165,7 +193,13 @@
           <a class="btn btn-accent btn-sm" href="https://ipn.eg/S/mon3em250/instapay/3bExLk" target="_blank" rel="noopener">💳 إنستاباي ↗</a>
         </div>
         <div class="row">
-          <span class="pill pill-venue" id="activeVenuePill">بنسوار</span>
+          <span class="pill pill-venue" id="activeVenuePill"></span>
+          <select id="placeFilter" class="hidden" onchange="onPlaceFilterChange()">
+            <option value="">كل الأماكن</option>
+            <option value="ونس">ونس</option>
+            <option value="بنسوار 1">بنسوار 1</option>
+            <option value="بنسوار 2">بنسوار 2</option>
+          </select>
           <label class="muted">التاريخ:</label>
           <input type="date" id="contextDate" onchange="onContextDateChange()" />
         </div>
@@ -179,10 +213,9 @@
       <div class="policy-box" style="margin-top:12px;">
         <strong>سيستم المكان:</strong>
         <ul>
-          <li>الحد الأدنى للفرد (المينيمم): <strong>60 جنيه</strong>.</li>
-          <li>إذا لم تطلب أي مشروب يتم احتساب المينيمم <strong>60 جنيه</strong>.</li>
-          <li>إذا طلبت مشروب أو أكثر بمجموع أقل من 60 جنيه يتم احتساب <strong>60 جنيه</strong>.</li>
-          <li>إذا طلبت بمجموع 60 جنيه أو أكثر تدفع ثمن طلباتك فقط.</li>
+          <li>الحد الأدنى للفرد (المينيمم): بنسوار <strong>60 جنيه</strong> • ونس <strong>50 جنيه</strong>.</li>
+          <li>إذا لم تطلب أي مشروب، أو طلبت بمجموع أقل من المينيمم، يتم احتساب المينيمم.</li>
+          <li>إذا طلبت بمجموع المينيمم أو أكثر تدفع ثمن طلباتك فقط.</li>
         </ul>
       </div>
     </section>
@@ -224,10 +257,16 @@
           <div id="adminPersonPickerWrap" class="hidden">
             <label class="muted">الاسم</label>
             <select id="adminPersonSelect" onchange="onAdminPersonChange()" style="width:100%;margin-top:4px;"></select>
+            <label class="muted">مكان الشخص*</label>
+            <select id="adminPersonPlace" onchange="onAdminPlaceChange()" style="width:100%;margin-top:4px;">
+              <option value="ونس">ونس</option>
+              <option value="بنسوار 1" selected>بنسوار 1</option>
+              <option value="بنسوار 2">بنسوار 2</option>
+            </select>
           </div>
           <div>
-            <label class="muted">طريقة الدفع</label>
-            <select id="paymentSelect" style="width:100%;margin-top:4px;">
+            <label class="muted">طريقة الدفع*</label>
+            <select id="paymentSelect" onchange="getWorkingOrderRef().payment = this.value" style="width:100%;margin-top:4px;">
               <option value="غير محدد">-- اختر طريقة الدفع --</option>
               <option value="كاش">كاش</option>
               <option value="انستاباي">انستاباي</option>
@@ -237,7 +276,10 @@
           </div>
           <div>
             <label class="muted">اختيار سريع من المنيو</label>
-            <select id="quickSelect" onchange="onQuickSelectChange()" style="width:100%;margin-top:4px;"></select>
+            <div class="quick-wrap">
+              <input id="quickSearch" placeholder="🔍 ابحث عن مشروب..." autocomplete="off" oninput="renderQuickResults()" onfocus="renderQuickResults()" onblur="hideQuickResults()" />
+              <div id="quickResults" class="quick-results hidden"></div>
+            </div>
           </div>
         </div>
 
@@ -284,6 +326,7 @@
             <tr>
               <th>#</th>
               <th>الاسم</th>
+              <th>المكان</th>
               <th>المشاريب</th>
               <th>الخام</th>
               <th>المطلوب دفعه بالكامل</th>
@@ -331,26 +374,9 @@
       </div>
       </details>
 
-      <!-- الأماكن -->
-      <details class="admin-section fold">
-        <summary><h4 style="color:var(--primary);">2) الأماكن / الوجهات</h4></summary>
-        <div class="fold-body">
-        <div class="row">
-          <div>
-            <span class="muted">المكان النشط:</span>
-            <select id="adminActiveVenueSelect" onchange="changeActiveVenue(this.value)"></select>
-          </div>
-          <div class="row">
-            <input id="newVenueName" placeholder="اسم مكان جديد..." />
-            <button class="btn btn-accent btn-sm" onclick="addVenue()">+ إضافة مكان</button>
-          </div>
-        </div>
-      </div>
-      </details>
-
       <!-- الأقسام -->
       <details class="admin-section fold">
-        <summary><h4 style="color:var(--primary);">3) إدارة الأقسام (Categories)</h4></summary>
+        <summary><h4 style="color:var(--primary);">2) إدارة الأقسام (Categories)</h4></summary>
         <div class="fold-body">
         <div class="row" style="margin-bottom:8px;">
           <input id="newCategoryName" placeholder="اسم قسم جديد..." />
@@ -362,10 +388,11 @@
 
       <!-- أصناف المنيو -->
       <details class="admin-section fold">
-        <summary><h4 style="color:var(--primary);">4) إضافة وتعديل أصناف المنيو</h4></summary>
+        <summary><h4 style="color:var(--primary);">3) إضافة وتعديل أصناف المنيو</h4></summary>
         <div class="fold-body">
-        <button class="btn btn-accent btn-sm" onclick="restoreDefaultMenu()" style="margin-bottom:12px;">📋 إضافة الأصناف الناقصة من منيو بنسوار</button>
+        <button class="btn btn-accent btn-sm" onclick="restoreDefaultMenu()" style="margin-bottom:12px;">📋 إضافة الأصناف الناقصة من المنيو</button>
         <div class="grid-3" style="margin-bottom:10px;">
+          <select id="newItemVenue"><option value="">منيو بنسوار</option><option value="ونس">منيو ونس</option></select>
           <select id="newItemCat"></select>
           <input id="newItemName" placeholder="اسم المشروب / الصنف" />
           <input id="newItemNote" placeholder="تفاصيل إضافية (اختياري)" />
@@ -404,7 +431,7 @@
   <script>
     const ADMIN_NAME = 'Mon3em';
     const INSTAPAY_URL = 'https://ipn.eg/S/mon3em250/instapay/3bExLk';
-    const MIN_CHARGE = 60;
+    const MIN_CHARGE = { 'ونس': 50, 'بنسوار 1': 60, 'بنسوار 2': 60 };
     const STORAGE_KEY = 'drinks_app_v2_data';
     const BIO_KEY = 'drinks_app_v2_bio_map';
     const CREDS_KEY = 'drinks_app_v2_device_creds';
@@ -515,14 +542,54 @@
       { id: 'ex3', name: 'نت', cat: 'الإضافات', note: '', price: 30 }
     ];
 
+    const WANAS_MENU = [
+      { id: 'w1', name: 'ايس كوفي', cat: 'ايس كوفي', note: '', price: 60, venue: 'ونس' },
+      { id: 'w2', name: 'ايس كوفي كراميل', cat: 'ايس كوفي', note: '', price: 70, venue: 'ونس' },
+      { id: 'w3', name: 'شاي', cat: 'مشروبات ساخنة', note: '', price: 25, venue: 'ونس' },
+      { id: 'w4', name: 'نسكافيه', cat: 'مشروبات ساخنة', note: '', price: 40, venue: 'ونس' },
+      { id: 'w5', name: 'قهوة تركي سنجل', cat: 'مشروبات ساخنة', note: '', price: 40, venue: 'ونس' },
+      { id: 'w6', name: 'قهوة تركي دبل', cat: 'مشروبات ساخنة', note: '', price: 55, venue: 'ونس' },
+      { id: 'w7', name: 'هوت شوكليت', cat: 'مشروبات ساخنة', note: '', price: 50, venue: 'ونس' },
+      { id: 'w8', name: 'مانجو', cat: 'عصائر فريش', note: '', price: 70, venue: 'ونس' },
+      { id: 'w9', name: 'فراولة', cat: 'عصائر فريش', note: '', price: 70, venue: 'ونس' },
+      { id: 'w10', name: 'برتقال', cat: 'عصائر فريش', note: '', price: 70, venue: 'ونس' },
+      { id: 'w11', name: 'جوافة', cat: 'عصائر فريش', note: '', price: 70, venue: 'ونس' },
+      { id: 'w12', name: 'بيبسي', cat: 'مشروبات غازية', note: '', price: 40, venue: 'ونس' },
+      { id: 'w13', name: 'سفن', cat: 'مشروبات غازية', note: '', price: 40, venue: 'ونس' },
+      { id: 'w14', name: 'ميرندا', cat: 'مشروبات غازية', note: '', price: 40, venue: 'ونس' },
+      { id: 'w15', name: 'شويبس', cat: 'مشروبات غازية', note: '', price: 40, venue: 'ونس' },
+      { id: 'w16', name: 'ريد بل', cat: 'مشروبات غازية', note: '', price: 100, venue: 'ونس' },
+      { id: 'w17', name: 'تويست', cat: 'مشروبات غازية', note: '', price: 40, venue: 'ونس' },
+      { id: 'w18', name: 'فيوري', cat: 'مشروبات غازية', note: '', price: 50, venue: 'ونس' },
+      { id: 'w19', name: 'بيريل', cat: 'مشروبات غازية', note: '', price: 50, venue: 'ونس' },
+      { id: 'w20', name: 'فيروز', cat: 'مشروبات غازية', note: '', price: 40, venue: 'ونس' },
+      { id: 'w21', name: 'V.cola', cat: 'مشروبات غازية', note: '', price: 40, venue: 'ونس' },
+      { id: 'w22', name: 'قهوة وسبرتاية', cat: 'الإضافات', note: '', price: 65, venue: 'ونس' },
+      { id: 'w23', name: 'براد شاي عربي (فردين) + نعناع', cat: 'الإضافات', note: '', price: 50, venue: 'ونس' },
+      { id: 'w24', name: 'براد العلبة (4 أفراد) + نعناع', cat: 'الإضافات', note: '', price: 70, venue: 'ونس' },
+      { id: 'w25', name: 'شيبسي (10 ج)', cat: 'سناكس', note: '', price: 10, venue: 'ونس' },
+      { id: 'w26', name: 'شيبسي (20 ج)', cat: 'سناكس', note: '', price: 20, venue: 'ونس' },
+      { id: 'w27', name: 'شيبسي (25 ج)', cat: 'سناكس', note: '', price: 25, venue: 'ونس' },
+      { id: 'w28', name: 'بسكويت (10 ج)', cat: 'سناكس', note: '', price: 10, venue: 'ونس' },
+      { id: 'w29', name: 'بسكويت (15 ج)', cat: 'سناكس', note: '', price: 15, venue: 'ونس' },
+      { id: 'w30', name: 'بسكويت (20 ج)', cat: 'سناكس', note: '', price: 20, venue: 'ونس' },
+      { id: 'w31', name: 'بسكويت (25 ج)', cat: 'سناكس', note: '', price: 25, venue: 'ونس' },
+      { id: 'w32', name: 'شوكولاتة (20 ج)', cat: 'سناكس', note: '', price: 20, venue: 'ونس' },
+      { id: 'w33', name: 'شوكولاتة (40 ج)', cat: 'سناكس', note: '', price: 40, venue: 'ونس' },
+      { id: 'w34', name: 'شوكولاتة (60 ج)', cat: 'سناكس', note: '', price: 60, venue: 'ونس' },
+      { id: 'w35', name: 'بيك رولز (15 ج)', cat: 'سناكس', note: '', price: 15, venue: 'ونس' },
+      { id: 'w36', name: 'بيك رولز (25 ج)', cat: 'سناكس', note: '', price: 25, venue: 'ونس' }
+    ];
+
     let session = null;
-    let adminDb = { roster: [], days: {}, venues: ['بنسوار', 'ونس'], activeVenue: 'بنسوار', categories: DEFAULT_CATEGORIES.slice(), menu: DEFAULT_MENU.slice() };
+    let adminDb = normalizeDb({});
     let myOrder = { items: {}, payment: 'غير محدد', paid: false };
     let myAttendance = null;
     let draftPrice = 25;
 
+    // اليوم بيفضل شغال لحد الساعة 8 الصبح
     function todayISO() {
-      const d = new Date();
+      const d = new Date(Date.now() - 8 * 60 * 60 * 1000);
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
     function nowTimeAr() { return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
@@ -533,14 +600,21 @@
     }
     function normalizeDb(raw) {
       const d = raw || {};
-      return {
-        roster: Array.isArray(d.roster) ? d.roster : [],
-        days: d.days && typeof d.days === 'object' ? d.days : {},
-        venues: Array.isArray(d.venues) && d.venues.length ? d.venues : ['بنسوار', 'ونس'],
-        activeVenue: d.activeVenue || 'بنسوار',
-        categories: Array.isArray(d.categories) && d.categories.length ? d.categories : DEFAULT_CATEGORIES.slice(),
-        menu: Array.isArray(d.menu) && d.menu.length ? d.menu : DEFAULT_MENU.slice()
-      };
+      let menu = Array.isArray(d.menu) && d.menu.length ? d.menu : DEFAULT_MENU.slice();
+      if (!menu.some(m => m.venue === 'ونس')) menu = menu.concat(WANAS_MENU.map(m => Object.assign({}, m)));
+      const categories = (Array.isArray(d.categories) && d.categories.length ? d.categories : DEFAULT_CATEGORIES).slice();
+      menu.forEach(m => { if (!categories.includes(m.cat)) categories.push(m.cat); });
+      return { roster: Array.isArray(d.roster) ? d.roster : [], days: d.days && typeof d.days === 'object' ? d.days : {}, categories, menu };
+    }
+    const OLD_PLACE = 'بنسوار 1'; // الأيام القديمة المتسجلة من غير مكان
+    function placeOf(day, u) { return (day && day.venue && day.venue[u]) || OLD_PLACE; }
+    function currentPlace() {
+      if (session && session.role === 'admin') return document.getElementById('adminPersonPlace').value;
+      return (session && session.place) || OLD_PLACE;
+    }
+    function placeMenu() {
+      const wanas = currentPlace() === 'ونس';
+      return adminDb.menu.filter(m => (m.venue === 'ونس') === wanas);
     }
     function saveCache() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ session, myOrder, myAttendance, adminDb })); } catch (e) {} }
     async function apiGet(params) {
@@ -565,7 +639,8 @@
       return `<span class="pill pill-venue">${label}</span>`;
     }
 
-    function calcOrder(order) {
+    function calcOrder(order, place) {
+      const min = MIN_CHARGE[place] || 60;
       let raw = 0, count = 0; const parts = [];
       Object.entries((order && order.items) || {}).forEach(([id, qty]) => {
         if (!qty) return;
@@ -573,8 +648,8 @@
         if (!m) return;
         raw += Number(m.price || 0) * qty; count += qty; parts.push(`${qty} ${m.name}`);
       });
-      const total = Math.max(MIN_CHARGE, raw);
-      return { raw, count, total, isMin: raw < MIN_CHARGE, text: parts.length ? parts.join(' + ') : 'بدون مشروب (مينيمم)' };
+      const total = Math.max(min, raw);
+      return { raw, count, total, isMin: raw < min, text: parts.length ? parts.join(' + ') : 'بدون مشروب (مينيمم)' };
     }
 
     function bioKey(u) {
@@ -598,7 +673,7 @@
         try {
           const data = await apiGet({ action: 'adminAll', key: p });
           if (data.ok) {
-          session = { role: 'admin', username: 'admin', password: p, name: ADMIN_NAME };
+          session = { role: 'admin', username: 'admin', password: p, name: ADMIN_NAME, day: todayISO() };
           adminDb = normalizeDb(data.db);
           saveCache(); showApp();
           renderDaysStrip(); renderAdminPersonSelect(); renderRosterTable(); renderAdminPanel();
@@ -609,18 +684,51 @@
         } catch (e) { return toast('تعذر التحقق من الأدمن'); }
       }
 
+      const place = document.getElementById('loginPlace').value;
+      if (!place) return toast('اختر المكان الأول');
       try {
-        const date = document.getElementById('contextDate').value || todayISO();
+        const date = todayISO();
         const data = await apiGet({ action: 'userData', username: u, password: p, date });
         if (!data.ok) return toast('بيانات الدخول غير صحيحة');
-        session = { role: 'user', username: u, password: p, name: data.user.name };
+        const saved = await apiPost({ action: 'checkInAndOrder', username: u, password: p, date, time: nowTimeAr(), venue: place });
+        session = { role: 'user', username: data.user.username, password: p, name: data.user.name, place, day: date };
+        adminDb = normalizeDb({ menu: data.menu, categories: data.categories });
         myOrder = Object.assign({ items: {}, payment: 'غير محدد', paid: false }, data.order || {});
-        myAttendance = data.attendanceTime || nowTimeAr();
-        if (!data.attendanceTime) {
-          await apiPost({ action: 'checkInAndOrder', username: u, password: p, date, time: myAttendance, order: myOrder });
-        }
+        myAttendance = saved.attendanceTime;
+        document.getElementById('contextDate').value = date;
         saveCache(); showApp(); renderUserView();
       } catch (e) { toast('تعذر الاتصال بالخادم'); }
+    }
+
+    function showAuth(mode) {
+      const reg = mode === 'register';
+      document.getElementById('registerForm').classList.toggle('hidden', !reg);
+      document.getElementById('loginForm').classList.toggle('hidden', reg);
+      document.getElementById('tabRegister').className = 'btn ' + (reg ? 'btn-primary' : 'btn-soft');
+      document.getElementById('tabLogin').className = 'btn ' + (reg ? 'btn-soft' : 'btn-primary');
+    }
+
+    async function registerAccount() {
+      const name = document.getElementById('regName').value.trim();
+      const username = document.getElementById('regUser').value.trim();
+      const password = document.getElementById('regPass').value.trim();
+      if (!document.getElementById('loginPlace').value) return toast('اختر المكان الأول');
+      if (!name || !username || !password) return toast('أكمل كل الخانات');
+      try {
+        await apiPost({ action: 'register', name, username, password });
+      } catch (e) {
+        const messages = {
+          USERNAME_TAKEN: 'اسم المستخدم ده موجود بالفعل، اختار غيره',
+          BAD_NAME: 'الاسم حروف وأرقام ومسافات بس',
+          BAD_USERNAME: 'اسم المستخدم من 3 لـ 20 حرف أو رقم من غير مسافات',
+          WEAK_PASSWORD: 'كلمة المرور 3 حروف على الأقل ومن غير رموز زي < > &'
+        };
+        return toast(messages[e.message] || 'تعذر إنشاء الحساب');
+      }
+      document.getElementById('loginUser').value = username;
+      document.getElementById('loginPass').value = password;
+      showAuth('login');
+      await loginWithPassword();
     }
 
     function base64UrlToBytes(b64url) {
@@ -735,18 +843,20 @@
         document.getElementById('copySummaryBtn').classList.remove('hidden');
         document.getElementById('rosterTableCard').classList.remove('hidden');
         document.getElementById('adminPersonPickerWrap').classList.remove('hidden');
+        document.getElementById('placeFilter').classList.remove('hidden');
+        document.getElementById('activeVenuePill').classList.add('hidden');
         document.getElementById('daysStripWrap').classList.remove('hidden');
       } else {
         document.getElementById('mySummaryCard').classList.remove('hidden');
         document.getElementById('enrollBioBtn').classList.remove('hidden');
         document.getElementById('daysStripWrap').classList.add('hidden');
       }
-      renderVenuePill(); renderQuickSelect(); renderMenuGrid();
+      renderVenuePill(); renderMenuGrid();
     }
 
     function logout() { session = null; localStorage.removeItem(STORAGE_KEY); location.reload(); }
     function toggleAdminPanel() { document.getElementById('adminControlPanel').classList.toggle('hidden'); }
-    function renderVenuePill() { document.getElementById('activeVenuePill').textContent = adminDb.activeVenue || 'بنسوار'; }
+    function renderVenuePill() { document.getElementById('activeVenuePill').textContent = (session && session.place) || ''; }
 
     function openPasswordModal() { document.getElementById('passwordModal').classList.add('open'); }
     function closePasswordModal() { document.getElementById('passwordModal').classList.remove('open'); }
@@ -762,21 +872,27 @@
       } catch (e) { toast('تأكد من كلمة المرور الحالية'); }
     }
 
-    function renderQuickSelect() {
-      const sel = document.getElementById('quickSelect');
-      sel.innerHTML = `<option value="">-- اختر مشروب من المنيو --</option>` +
-        adminDb.menu.map(m => `<option value="${m.id}">${m.name} (${m.price} ج)</option>`).join('');
+    const normAr = t => String(t || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
+    function renderQuickResults() {
+      const q = normAr(document.getElementById('quickSearch').value);
+      const list = placeMenu().filter(m => normAr(`${m.name} ${m.note || ''} ${m.cat}`).includes(q));
+      const box = document.getElementById('quickResults');
+      box.innerHTML = list.length
+        ? list.map(m => `<div onmousedown="event.preventDefault();pickQuickItem('${m.id}')">${m.name} (${m.price} ج) <span class="muted">${m.cat}</span></div>`).join('')
+        : '<div class="muted">مفيش نتيجة</div>';
+      box.classList.remove('hidden');
     }
-    function onQuickSelectChange() {
-      const id = document.getElementById('quickSelect').value;
-      if (!id) return;
-      addItemToCurrentCart(id, 1); document.getElementById('quickSelect').value = '';
+    function hideQuickResults() { document.getElementById('quickResults').classList.add('hidden'); }
+    function pickQuickItem(id) {
+      addItemToCurrentCart(id, 1);
+      const input = document.getElementById('quickSearch');
+      input.value = ''; input.blur(); hideQuickResults();
     }
 
     function renderMenuGrid() {
       const items = getWorkingOrderRef().items || {};
       document.getElementById('menuSectionsWrap').innerHTML = adminDb.categories.map(cat => {
-        const list = adminDb.menu.filter(m => m.cat === cat);
+        const list = placeMenu().filter(m => m.cat === cat);
         if (!list.length) return '';
         return `
           <div class="cat-heading">${cat}</div>
@@ -806,6 +922,7 @@
       if (session && session.role === 'admin') {
         const u = document.getElementById('adminPersonSelect').value;
         const d = document.getElementById('contextDate').value || todayISO();
+        if (!u) return { items: {}, payment: 'غير محدد', paid: false };
         if (!adminDb.days[d]) adminDb.days[d] = { attendance: {}, orders: {} };
         if (!adminDb.days[d].orders[u]) adminDb.days[d].orders[u] = { items: {}, payment: 'غير محدد', paid: false };
         return adminDb.days[d].orders[u];
@@ -853,14 +970,14 @@
         `;
       }).join('') : `<p class="muted" style="margin-top:8px;">لم تختر أي مشروب بعد — اختَر من القائمة السريعة أو افتح المنيو.</p>`;
       document.getElementById('paymentSelect').value = ord.payment || 'غير محدد';
-      const c = calcOrder(ord);
+      const c = calcOrder(ord, currentPlace());
       document.getElementById('cartStatsText').textContent = `المختار: ${c.count} مشروب | الخام: ${c.raw} ج.م`;
       document.getElementById('cartFinalBill').textContent = `💳 المطلوب دفعه بالكامل: ${c.total} ج.م`;
     }
 
     function renderUserView() {
-      document.getElementById('myAttendanceLabel').textContent = `✅ حضورك اليوم: ${myAttendance || nowTimeAr()}`;
-      const c = calcOrder(myOrder);
+      document.getElementById('myAttendanceLabel').textContent = myAttendance ? `✅ حضورك: ${myAttendance}` : 'مفيش حضور في اليوم ده';
+      const c = calcOrder(myOrder, currentPlace());
       document.getElementById('mySummaryBody').innerHTML = `
         <tr>
           <td>1</td>
@@ -885,25 +1002,58 @@
           if (data.ok) {
             myOrder = Object.assign({ items: {}, payment: 'غير محدد', paid: false }, data.order || {});
             myAttendance = data.attendanceTime || null;
-            saveCache(); renderUserView();
+            session.place = data.venue || session.place;
+            adminDb = normalizeDb({ menu: data.menu, categories: data.categories });
+            saveCache(); renderVenuePill(); renderUserView();
           }
         } catch (e) {}
       }
     }
 
+    // أي تعديل للأدمن: نجيب آخر نسخة من الشيت، نطبق التعديل عليها، وبعدين نحفظ
+    async function adminChange(change, msg) {
+      try {
+        const data = await apiGet({ action: 'adminAll', key: session.password });
+        if (!data.ok) return toast('تعذر جلب البيانات');
+        const fresh = normalizeDb(data.db);
+        change(fresh);
+        await apiPost({ action: 'adminSave', key: session.password, db: fresh });
+        adminDb = fresh; saveCache();
+        renderDaysStrip(); renderAdminPersonSelect(); renderRosterTable(); renderAdminPanel();
+        toast(msg);
+      } catch (e) { toast('تعذر الحفظ: ' + e.message); }
+    }
+    function dayOf(db, d) {
+      if (!db.days[d]) db.days[d] = { attendance: {}, orders: {} };
+      if (!db.days[d].venue) db.days[d].venue = {};
+      return db.days[d];
+    }
+
     async function submitCurrentOrder() {
       const d = document.getElementById('contextDate').value || todayISO();
       const payment = document.getElementById('paymentSelect').value || 'غير محدد';
+      if (session.role === 'admin') {
+        const u = document.getElementById('adminPersonSelect').value;
+        if (!u) return toast('اختر الشخص');
+        const place = currentPlace();
+        const items = Object.assign({}, getWorkingOrderRef().items);
+        await adminChange(db => {
+          const day = dayOf(db, d);
+          day.venue[u] = place;
+          if (!day.attendance[u]) day.attendance[u] = nowTimeAr();
+          day.orders[u] = { items, payment, paid: Boolean(day.orders[u] && day.orders[u].paid) };
+        }, 'تم حفظ طلب الشخص في الشيت');
+        return;
+      }
+      if (payment === 'غير محدد') {
+        document.getElementById('paymentSelect').focus();
+        return toast('اختر طريقة الدفع* الأول');
+      }
       try {
-        if (session.role === 'admin') {
-          const ord = getWorkingOrderRef(); ord.payment = payment;
-          await apiPost({ action: 'adminSave', key: session.password, db: adminDb });
-          saveCache(); renderRosterTable(); toast('تم حفظ طلب الشخص في الشيت');
-        } else {
-          myOrder.payment = payment; myAttendance = myAttendance || nowTimeAr();
-          await apiPost({ action: 'checkInAndOrder', username: session.username, password: session.password, date: d, time: myAttendance, order: myOrder });
-          saveCache(); renderUserView(); toast('تم تسجيل / تحديث طلبك');
-        }
+        myOrder.payment = payment;
+        const saved = await apiPost({ action: 'checkInAndOrder', username: session.username, password: session.password, date: d, time: nowTimeAr(), venue: session.place, order: myOrder });
+        myAttendance = saved.attendanceTime;
+        saveCache(); renderUserView(); toast('تم تسجيل / تحديث طلبك');
       } catch (e) { toast('تعذر الحفظ: ' + e.message); }
     }
 
@@ -912,23 +1062,30 @@
         const data = await apiGet({ action: 'adminAll', key: session.password });
         if (!data.ok) return toast('تعذر جلب بيانات الأدمن');
         adminDb = normalizeDb(data.db); saveCache();
-        renderVenuePill(); renderQuickSelect(); renderMenuGrid();
         renderDaysStrip(); renderAdminPersonSelect(); renderRosterTable(); renderAdminPanel();
       } catch (e) { toast('تعذر الاتصال بالخادم'); }
     }
 
     function renderDaysStrip() {
       const cur = document.getElementById('contextDate').value || todayISO();
-      const dates = Object.keys(adminDb.days || {}).filter(d => {
-        const day = adminDb.days[d] || {};
-        return Object.keys(day.attendance || {}).length || Object.values(day.orders || {}).some(o => Object.keys((o && o.items) || {}).length);
-      }).sort().reverse();
-      document.getElementById('daysStrip').innerHTML = dates.map(d => {
+      const only = document.getElementById('placeFilter').value;
+      const chips = [];
+      Object.keys(adminDb.days || {}).sort().reverse().forEach(d => {
         const day = adminDb.days[d];
-        const present = adminDb.roster.filter(r => day.attendance && day.attendance[r.username]);
-        let sum = 0; present.forEach(r => { sum += calcOrder((day.orders || {})[r.username]).total; });
-        return `<button class="day-chip ${d === cur ? 'active' : ''}" onclick="document.getElementById('contextDate').value='${d}';onContextDateChange();">📅 ${d} • ${adminDb.activeVenue} • ${present.length} فرد • ${sum} ج</button>`;
-      }).join('');
+        ['ونس', 'بنسوار 1', 'بنسوار 2'].forEach(place => {
+          if (only && only !== place) return;
+          const present = adminDb.roster.filter(r => day.attendance && day.attendance[r.username] && placeOf(day, r.username) === place);
+          if (!present.length) return;
+          let sum = 0; present.forEach(r => { sum += calcOrder((day.orders || {})[r.username], place).total; });
+          chips.push(`<button class="day-chip ${d === cur && only === place ? 'active' : ''}" onclick="openDay('${d}','${place}')">📅 ${d} • ${place} • ${present.length} فرد • ${sum} ج</button>`);
+        });
+      });
+      document.getElementById('daysStrip').innerHTML = chips.join('');
+    }
+    function openDay(d, place) {
+      document.getElementById('contextDate').value = d;
+      document.getElementById('placeFilter').value = place;
+      onContextDateChange();
     }
 
     // حذف شخص من حضور اليوم المختار فقط (يفضل موجود في قائمة الأشخاص)
@@ -936,21 +1093,10 @@
       const d = document.getElementById('contextDate').value || todayISO();
       const person = adminDb.roster.find(r => r.username === username);
       if (!confirm(`حذف ${person ? person.name : username} من حضور يوم ${d}؟ طلبه في اليوم ده هيتمسح.`)) return;
-      try {
-        // نجيب آخر نسخة من الشيت الأول عشان ما نمسحش طلبات اتسجلت بعد فتح الصفحة
-        const data = await apiGet({ action: 'adminAll', key: session.password });
-        if (!data.ok) return toast('تعذر جلب البيانات');
-        const fresh = normalizeDb(data.db);
-        const day = fresh.days[d];
-        if (day) {
-          if (day.attendance) delete day.attendance[username];
-          if (day.orders) delete day.orders[username];
-        }
-        await apiPost({ action: 'adminSave', key: session.password, db: fresh });
-        adminDb = fresh; saveCache();
-        renderDaysStrip(); renderRosterTable(); renderCurrentCart(); renderMenuGrid();
-        toast('تم الحذف من الحضور');
-      } catch (e) { toast('تعذر الحذف: ' + e.message); }
+      await adminChange(db => {
+        const day = dayOf(db, d);
+        delete day.attendance[username]; delete day.orders[username]; delete day.venue[username];
+      }, 'تم الحذف من الحضور');
     }
 
     function renderAdminPersonSelect() {
@@ -958,24 +1104,37 @@
       const prev = sel.value;
       sel.innerHTML = adminDb.roster.map((r, i) => `<option value="${r.username}">${i + 1}. ${r.name}</option>`).join('');
       if (prev && adminDb.roster.some(r => r.username === prev)) sel.value = prev;
+      onAdminPersonChange();
+    }
+    function onAdminPersonChange() {
+      const d = document.getElementById('contextDate').value || todayISO();
+      const u = document.getElementById('adminPersonSelect').value;
+      document.getElementById('adminPersonPlace').value = placeOf(adminDb.days[d], u);
       renderCurrentCart(); renderMenuGrid();
     }
-    function onAdminPersonChange() { renderCurrentCart(); renderMenuGrid(); }
+    function onAdminPlaceChange() { renderCurrentCart(); renderMenuGrid(); }
+    function onPlaceFilterChange() { renderDaysStrip(); renderRosterTable(); }
 
     function renderRosterTable() {
       const d = document.getElementById('contextDate').value || todayISO();
       const filter = document.getElementById('attendanceFilter').value || 'present';
       const day = (adminDb.days && adminDb.days[d]) || { attendance: {}, orders: {} };
-      const list = adminDb.roster.filter(r => filter === 'all' || Boolean(day.attendance && day.attendance[r.username]));
+      const only = document.getElementById('placeFilter').value;
+      const list = adminDb.roster.filter(r => {
+        const present = Boolean(day.attendance && day.attendance[r.username]);
+        if (filter === 'all') return !only || !present || placeOf(day, r.username) === only;
+        return present && (!only || placeOf(day, r.username) === only);
+      });
 
       document.getElementById('rosterTableBody').innerHTML = list.length ? list.map((r, idx) => {
         const ord = (day.orders && day.orders[r.username]) || { items: {}, payment: 'غير محدد', paid: false };
-        const c = calcOrder(ord);
+        const c = calcOrder(ord, placeOf(day, r.username));
         const att = (day.attendance && day.attendance[r.username]);
         return `
           <tr>
             <td>${idx + 1}</td>
             <td><strong>${r.name}</strong>${att ? `<br/><span class="muted">حاضر ${att}</span>` : ''}</td>
+            <td>${att ? placeOf(day, r.username) : '—'}</td>
             <td>${c.text} ${c.isMin ? '<span class="pill pill-min">مينيمم</span>' : ''}</td>
             <td>${c.raw} ج</td>
             <td><span class="pill pill-bill">${c.total} ج</span></td>
@@ -989,20 +1148,19 @@
             <td>${att ? `<button class="btn btn-danger btn-sm" onclick="removeAttendance('${r.username}')">حذف</button>` : ''}</td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="8" class="muted">لا يوجد حاضرين مسجلين في هذا اليوم بعد.</td></tr>`;
+      }).join('') : `<tr><td colspan="9" class="muted">لا يوجد حاضرين مسجلين في هذا اليوم بعد.</td></tr>`;
     }
 
     async function quickTogglePaid(username, paid) {
       const d = document.getElementById('contextDate').value || todayISO();
-      if (!adminDb.days[d]) adminDb.days[d] = { attendance: {}, orders: {} };
-      if (!adminDb.days[d].orders[username]) adminDb.days[d].orders[username] = { items: {}, payment: 'غير محدد', paid: false };
-      adminDb.days[d].orders[username].paid = paid;
-      try { await apiPost({ action: 'adminSave', key: session.password, db: adminDb }); saveCache(); renderRosterTable(); toast('تم تحديث الحالة'); }
-      catch (e) { toast('تعذر التحديث'); }
+      await adminChange(db => {
+        const day = dayOf(db, d);
+        if (!day.orders[username]) day.orders[username] = { items: {}, payment: 'غير محدد', paid: false };
+        day.orders[username].paid = paid;
+      }, 'تم تحديث الحالة');
     }
 
     function renderAdminPanel() {
-      document.getElementById('adminActiveVenueSelect').innerHTML = adminDb.venues.map(v => `<option value="${v}" ${v === adminDb.activeVenue ? 'selected' : ''}>${v}</option>`).join('');
       document.getElementById('newItemCat').innerHTML = adminDb.categories.map(c => `<option value="${c}">${c}</option>`).join('');
       document.getElementById('draftPriceLabel').textContent = draftPrice;
 
@@ -1018,7 +1176,7 @@
 
       document.getElementById('menuManageList').innerHTML = adminDb.menu.map(m => `
         <div class="admin-item-row">
-          <div><strong>${m.name}</strong> <span class="muted">(${m.cat})</span>${m.note ? `<div class="muted">${m.note}</div>` : ''}</div>
+          <div><strong>${m.name}</strong> <span class="muted">(${m.venue === 'ونس' ? 'ونس' : 'بنسوار'} - ${m.cat})</span>${m.note ? `<div class="muted">${m.note}</div>` : ''}</div>
           <div class="row">
             <button class="btn btn-soft btn-sm" onclick="stepItemPrice('${m.id}', -5)">-5</button>
             <strong>${m.price} ج</strong>
@@ -1039,66 +1197,76 @@
       `).join('');
     }
 
-    async function persistAdmin(msg = 'تم الحفظ') {
-      try {
-        await apiPost({ action: 'adminSave', key: session.password, db: adminDb });
-        saveCache(); renderVenuePill(); renderQuickSelect(); renderMenuGrid(); renderAdminPanel(); renderRosterTable(); toast(msg);
-      } catch (e) { toast('تعذر الحفظ: ' + e.message); }
+    async function addCategory() {
+      const c = document.getElementById('newCategoryName').value.trim(); if (!c) return;
+      document.getElementById('newCategoryName').value = '';
+      await adminChange(db => { if (!db.categories.includes(c)) db.categories.push(c); }, 'تمت إضافة القسم');
     }
-    async function changeActiveVenue(v) { adminDb.activeVenue = v; await persistAdmin('تم تغيير المكان النشط'); }
-    async function addVenue() { const v = document.getElementById('newVenueName').value.trim(); if (!v) return; if (!adminDb.venues.includes(v)) adminDb.venues.push(v); adminDb.activeVenue = v; document.getElementById('newVenueName').value = ''; await persistAdmin('تمت إضافة المكان'); }
-    async function addCategory() { const c = document.getElementById('newCategoryName').value.trim(); if (!c) return; if (!adminDb.categories.includes(c)) adminDb.categories.push(c); document.getElementById('newCategoryName').value = ''; await persistAdmin('تمت إضافة القسم'); }
     async function renameCategory(idx) {
-      const oldName = adminDb.categories[idx]; const nextName = (document.getElementById(`catInput_${idx}`).value || '').trim();
-      if (!nextName) return; adminDb.categories[idx] = nextName; adminDb.menu.forEach(m => { if (m.cat === oldName) m.cat = nextName; });
-      await persistAdmin('تم حفظ اسم القسم');
+      const oldName = adminDb.categories[idx]; const next = (document.getElementById(`catInput_${idx}`).value || '').trim();
+      if (!next) return;
+      await adminChange(db => {
+        db.categories = db.categories.map(c => c === oldName ? next : c);
+        db.menu.forEach(m => { if (m.cat === oldName) m.cat = next; });
+      }, 'تم حفظ اسم القسم');
     }
-    async function deleteCategory(idx) { adminDb.categories.splice(idx, 1); await persistAdmin('تم حذف القسم'); }
+    async function deleteCategory(idx) {
+      const name = adminDb.categories[idx];
+      if (adminDb.menu.some(m => m.cat === name)) return toast('امسح أو انقل أصناف القسم الأول');
+      await adminChange(db => { db.categories = db.categories.filter(c => c !== name); }, 'تم حذف القسم');
+    }
     function stepDraftPrice(d) { draftPrice = Math.max(5, draftPrice + d); document.getElementById('draftPriceLabel').textContent = draftPrice; }
     async function addMenuItem() {
-      const name = document.getElementById('newItemName').value.trim(); const note = document.getElementById('newItemNote').value.trim(); const cat = document.getElementById('newItemCat').value;
+      const name = document.getElementById('newItemName').value.trim(); const note = document.getElementById('newItemNote').value.trim();
+      const cat = document.getElementById('newItemCat').value; const venue = document.getElementById('newItemVenue').value;
       if (!name) return toast('اكتب اسم المشروب');
-      adminDb.menu.push({ id: 'm_' + Date.now(), name, cat, note, price: draftPrice });
+      const item = { id: 'm_' + Date.now(), name, cat, note, price: draftPrice };
+      if (venue) item.venue = venue;
       document.getElementById('newItemName').value = ''; document.getElementById('newItemNote').value = '';
-      await persistAdmin('تمت الإضافة للمنيو');
+      await adminChange(db => { db.menu.push(item); }, 'تمت الإضافة للمنيو');
     }
-    async function stepItemPrice(id, d) { const m = adminDb.menu.find(x => x.id === id); if (!m) return; m.price = Math.max(5, Number(m.price || 0) + d); await persistAdmin('تم تحديث السعر'); }
-    async function deleteMenuItem(id) { adminDb.menu = adminDb.menu.filter(x => x.id !== id); await persistAdmin('تم حذف الصنف'); }
+    async function stepItemPrice(id, d) { await adminChange(db => { const m = db.menu.find(x => x.id === id); if (m) m.price = Math.max(5, Number(m.price || 0) + d); }, 'تم تحديث السعر'); }
+    async function deleteMenuItem(id) { await adminChange(db => { db.menu = db.menu.filter(x => x.id !== id); }, 'تم حذف الصنف'); }
     // يضيف الناقص فقط، من غير ما يمسح أو يغير أي صنف موجود
     async function restoreDefaultMenu() {
-      const same = (a, b) => a.cat === b.cat && a.name.trim() === b.name.trim();
-      const missing = DEFAULT_MENU.filter(x => !adminDb.menu.some(m => same(m, x)));
-      if (!missing.length) return toast('المنيو كامل، مفيش أصناف ناقصة');
-      missing.forEach(x => {
-        const item = Object.assign({}, x);
-        if (adminDb.menu.some(m => m.id === item.id)) item.id = 'r_' + item.id;
-        adminDb.menu.push(item);
-        if (!adminDb.categories.includes(item.cat)) adminDb.categories.push(item.cat);
-      });
-      await persistAdmin(`تمت إضافة ${missing.length} صنف`);
+      let added = 0;
+      await adminChange(db => {
+        const same = (a, b) => a.cat === b.cat && a.venue === b.venue && a.name.trim() === b.name.trim();
+        DEFAULT_MENU.concat(WANAS_MENU).forEach(x => {
+          if (db.menu.some(m => same(m, x))) return;
+          const item = Object.assign({}, x);
+          if (db.menu.some(m => m.id === item.id)) item.id = 'r_' + item.id;
+          db.menu.push(item); added++;
+          if (!db.categories.includes(item.cat)) db.categories.push(item.cat);
+        });
+      }, 'تم تحديث المنيو');
     }
     async function addRosterUser() {
       const name = document.getElementById('rosterName').value.trim(); const username = document.getElementById('rosterUser').value.trim(); const password = document.getElementById('rosterPass').value.trim();
       if (!name || !username || !password) return toast('أكمل البيانات');
-      if (adminDb.roster.some(r => r.username === username)) return toast('اليوزر موجود');
-      adminDb.roster.push({ name, username, password });
+      const taken = db => db.roster.some(r => r.username.toLowerCase() === username.toLowerCase());
+      if (taken(adminDb)) return toast('اليوزر موجود');
       document.getElementById('rosterName').value = ''; document.getElementById('rosterUser').value = ''; document.getElementById('rosterPass').value = '';
-      await persistAdmin('تمت إضافة الشخص');
+      await adminChange(db => { if (!taken(db)) db.roster.push({ name, username, password }); }, 'تمت إضافة الشخص');
     }
-    async function removeRosterUser(username) { adminDb.roster = adminDb.roster.filter(r => r.username !== username); await persistAdmin('تم حذف الشخص'); }
+    async function removeRosterUser(username) {
+      if (!confirm('حذف الحساب ده نهائياً؟')) return;
+      await adminChange(db => { db.roster = db.roster.filter(r => r.username !== username); }, 'تم حذف الشخص');
+    }
 
     function copyDetailedSummary() {
       const d = document.getElementById('contextDate').value || todayISO();
       const day = (adminDb.days && adminDb.days[d]) || { orders: {} };
-      const lines = [`☕ ملخص طلبات يوم ${d} (${adminDb.activeVenue})`, ''];
+      const only = document.getElementById('placeFilter').value;
+      const lines = [`☕ ملخص طلبات يوم ${d} (${only || 'كل الأماكن'})`, ''];
       const agg = {}; let grandTotal = 0;
-      adminDb.roster.filter(r => day.attendance && day.attendance[r.username]).forEach(r => {
+      adminDb.roster.filter(r => day.attendance && day.attendance[r.username] && (!only || placeOf(day, r.username) === only)).forEach(r => {
         const ord = (day.orders && day.orders[r.username]) || { items: {}, payment: 'غير محدد', paid: false };
-        const c = calcOrder(ord); grandTotal += c.total;
-        lines.push(`• ${r.name}: ${c.text} — حسابه ${c.total} ج (${ord.paid ? 'تم الدفع' : 'لم يدفع بعد'})`);
+        const c = calcOrder(ord, placeOf(day, r.username)); grandTotal += c.total;
+        lines.push(`• ${r.name} (${placeOf(day, r.username)}): ${c.text} — حسابه ${c.total} ج (${ord.paid ? 'تم الدفع' : 'لم يدفع بعد'})`);
         Object.entries(ord.items || {}).forEach(([id, q]) => {
           if (!q) return; const m = adminDb.menu.find(x => x.id === id); if (!m) return;
-          if (!agg[id]) agg[id] = { name: m.name, minQty: 0, regQty: 0 };
+          if (!agg[id]) agg[id] = { name: m.venue === 'ونس' ? `${m.name} (ونس)` : m.name, minQty: 0, regQty: 0 };
           if (c.isMin) agg[id].minQty += q; else agg[id].regQty += q;
         });
       });
@@ -1110,7 +1278,7 @@
 
     try {
       const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (cached && cached.session) {
+      if (cached && cached.session && cached.session.day === todayISO()) {
         session = cached.session;
         if (session.role === 'admin') session.name = ADMIN_NAME;
         myOrder = Object.assign({ items: {}, payment: 'غير محدد', paid: false }, cached.myOrder || {});
@@ -1118,7 +1286,7 @@
         adminDb = normalizeDb(cached.adminDb);
         showApp();
         if (session.role === 'admin') { renderDaysStrip(); renderAdminPersonSelect(); renderRosterTable(); renderAdminPanel(); fetchAdminDb(); }
-        else renderUserView();
+        else { renderUserView(); onContextDateChange(); }
       }
     } catch (e) {}
 
