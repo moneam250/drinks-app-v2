@@ -391,6 +391,7 @@
     const STORAGE_KEY = 'drinks_app_v2_data';
     const BIO_KEY = 'drinks_app_v2_bio_map';
     const CREDS_KEY = 'drinks_app_v2_device_creds';
+    const LAST_BIO_KEY = 'drinks_app_v2_last_bio_user';
     const API_URL_V2 = 'https://script.google.com/macros/s/AKfycbxv_V2adFGaVx8lusIwpssXCgRp1ghNohYqd_QOYrm3unMmzwzrxhpM6kaavLxp4eFYMg/exec';
 
     const DEFAULT_CATEGORIES = ['كافيين', 'سُخن', 'ساقع', 'أيس كافيين', 'موهيتو', 'الأسموزي', 'فرابيه', 'ميلك شيك', 'سموكينج', 'الإضافات'];
@@ -560,6 +561,18 @@
       return { raw, count, total, isMin: raw < MIN_CHARGE, text: parts.length ? parts.join(' + ') : 'بدون مشروب (مينيمم)' };
     }
 
+    function bioKey(u) {
+      return String(u || '').trim().toLowerCase();
+    }
+
+    function readBioMaps() {
+      let bioMap = {};
+      let credsMap = {};
+      try { bioMap = JSON.parse(localStorage.getItem(BIO_KEY) || '{}') || {}; } catch (e) {}
+      try { credsMap = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}') || {}; } catch (e) {}
+      return { bioMap, credsMap };
+    }
+
     async function loginWithPassword() {
       const u = document.getElementById('loginUser').value.trim();
       const p = document.getElementById('loginPass').value;
@@ -591,14 +604,12 @@
       } catch (e) { toast('تعذر الاتصال بالخادم'); }
     }
 
-    function normalizeUserKey(u) {
-      return String(u || '').trim().toLowerCase();
-    }
-
     async function enrollBiometric() {
-      if (!session || session.role !== 'user' || !window.PublicKeyCredential) return toast('البصمة غير مدعومة');
+      if (!session || session.role !== 'user' || !window.PublicKeyCredential) {
+        return toast('البصمة غير مدعومة');
+      }
       try {
-        const key = normalizeUserKey(session.username);
+        const key = bioKey(session.username);
         const cred = await navigator.credentials.create({
           publicKey: {
             challenge: crypto.getRandomValues(new Uint8Array(32)),
@@ -609,13 +620,15 @@
             timeout: 60000
           }
         });
-        const bioMap = JSON.parse(localStorage.getItem(BIO_KEY) || '{}');
-        const credsMap = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
-        bioMap[key] = cred.id;
+
+        const { bioMap, credsMap } = readBioMaps();
+        bioMap[key] = cred.id || 'enrolled';
         credsMap[key] = { username: session.username, password: session.password };
+
         localStorage.setItem(BIO_KEY, JSON.stringify(bioMap));
         localStorage.setItem(CREDS_KEY, JSON.stringify(credsMap));
-        localStorage.setItem('drinks_app_v2_last_bio_user', key);
+        localStorage.setItem(LAST_BIO_KEY, key);
+
         toast('تم ربط البصمة بهذا الجهاز');
       } catch (e) {
         toast('تعذر ربط البصمة');
@@ -623,19 +636,23 @@
     }
 
     async function loginWithBiometric() {
-      const bioMap = JSON.parse(localStorage.getItem(BIO_KEY) || '{}');
-      const credsMap = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
-      let key = normalizeUserKey(document.getElementById('loginUser').value);
+      const { bioMap, credsMap } = readBioMaps();
+      const inputEl = document.getElementById('loginUser');
+      let key = bioKey(inputEl.value);
 
       if (!key) {
-        key = normalizeUserKey(localStorage.getItem('drinks_app_v2_last_bio_user'));
-        if (key && credsMap[key]) {
-          document.getElementById('loginUser').value = credsMap[key].username || key;
-        }
+        key = bioKey(localStorage.getItem(LAST_BIO_KEY));
+      }
+
+      if (!credsMap[key]) {
+        const foundKey = Object.keys(credsMap).find(k => bioKey(k) === key);
+        if (foundKey) key = foundKey;
       }
 
       const saved = credsMap[key];
-      if (!key || !bioMap[key] || !saved) {
+      const hasBio = Boolean(bioMap[key]) || Object.keys(bioMap).length > 0;
+
+      if (!key || !saved || !hasBio) {
         return toast('اربط البصمة أولاً بعد الدخول بالباسورد');
       }
 
@@ -647,8 +664,12 @@
             timeout: 60000
           }
         });
-        document.getElementById('loginUser').value = saved.username || key;
-        document.getElementById('loginPass').value = saved.password || saved;
+
+        const username = typeof saved === 'object' ? (saved.username || key) : key;
+        const password = typeof saved === 'object' ? saved.password : saved;
+
+        inputEl.value = username;
+        document.getElementById('loginPass').value = password;
         await loginWithPassword();
       } catch (e) {
         toast('فشل التحقق بالبصمة');
@@ -998,7 +1019,7 @@
 
     function copyDetailedSummary() {
       const d = document.getElementById('contextDate').value || todayISO();
-      const day = (adminDb.days && adminDb.days[d]) || { attendance: {}, orders: {} };
+      const day = (adminDb.days && adminDb.days[d]) || { orders: {} };
       const lines = [`☕ ملخص طلبات يوم ${d} (${adminDb.activeVenue})`, ''];
       const agg = {}; let grandTotal = 0;
       adminDb.roster.filter(r => day.attendance && day.attendance[r.username]).forEach(r => {
@@ -1017,7 +1038,7 @@
       navigator.clipboard?.writeText(lines.join('\n')).then(() => toast('تم نسخ الملخص التفصيلي'));
     }
 
-   try {
+    try {
       const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (cached && cached.session) {
         session = cached.session;
