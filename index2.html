@@ -984,7 +984,7 @@
       navigator.clipboard?.writeText(lines.join('\n')).then(() => toast('تم نسخ الملخص التفصيلي'));
     }
 
-    try {
+   try {
       const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (cached && cached.session) {
         session = cached.session;
@@ -997,6 +997,12 @@
         else renderUserView();
       }
     } catch (e) {}
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
