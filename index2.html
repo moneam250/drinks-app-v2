@@ -658,6 +658,26 @@
       localStorage.setItem(LAST_BIO_KEY, key);
       toast('تم ربط الدخول السريع على هذا الجهاز');
     }
+              pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+              authenticatorSelection: {
+                authenticatorAttachment: 'platform',
+                residentKey: 'discouraged',
+                userVerification: 'required'
+              },
+              timeout: 60000
+            }
+          });
+          if (cred && cred.rawId) credIdB64 = bytesToBase64Url(cred.rawId);
+        } catch (e) {}
+      }
+
+      bioMap[key] = credIdB64;
+      credsMap[key] = { username: session.username, password: session.password };
+      localStorage.setItem(BIO_KEY, JSON.stringify(bioMap));
+      localStorage.setItem(CREDS_KEY, JSON.stringify(credsMap));
+      localStorage.setItem(LAST_BIO_KEY, key);
+      toast('تم ربط الدخول السريع على هذا الجهاز');
+    }
 
     async function loginWithBiometric() {
       const { bioMap, credsMap } = readBioMaps();
