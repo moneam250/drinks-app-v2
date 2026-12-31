@@ -211,12 +211,8 @@
       </div>
 
       <div class="policy-box" style="margin-top:12px;">
-        <strong>سيستم المكان:</strong>
-        <ul>
-          <li>الحد الأدنى للفرد (المينيمم): بنسوار <strong>60 جنيه</strong> • ونس <strong>50 جنيه</strong>.</li>
-          <li>إذا لم تطلب أي مشروب، أو طلبت بمجموع أقل من المينيمم، يتم احتساب المينيمم.</li>
-          <li>إذا طلبت بمجموع المينيمم أو أكثر تدفع ثمن طلباتك فقط.</li>
-        </ul>
+        <strong id="policyTitle">سيستم المكان:</strong>
+        <ul id="policyList"></ul>
       </div>
     </section>
 
@@ -674,6 +670,7 @@
           const data = await apiGet({ action: 'adminAll', key: p });
           if (data.ok) {
           session = { role: 'admin', username: 'admin', password: p, name: ADMIN_NAME, day: todayISO() };
+          document.getElementById('placeFilter').value = document.getElementById('loginPlace').value;
           adminDb = normalizeDb(data.db);
           saveCache(); showApp();
           renderDaysStrip(); renderAdminPersonSelect(); renderRosterTable(); renderAdminPanel();
@@ -951,7 +948,21 @@
       saveCache(); renderCurrentCart(); renderMenuGrid(); toast('تم تفريغ الطلب');
     }
 
+    function renderPolicy() {
+      if (!session) return;
+      const admin = session.role === 'admin';
+      const place = (admin && document.getElementById('placeFilter').value) || currentPlace();
+      const min = MIN_CHARGE[place] || 60;
+      document.getElementById('policyTitle').textContent = `سيستم ${place}:`;
+      document.getElementById('policyList').innerHTML = `
+        <li>الحد الأدنى للفرد (المينيمم): <strong>${min} جنيه</strong>.</li>
+        <li>إذا لم تطلب أي مشروب يتم احتساب المينيمم <strong>${min} جنيه</strong>.</li>
+        <li>إذا طلبت بمجموع أقل من ${min} جنيه يتم احتساب <strong>${min} جنيه</strong>.</li>
+        <li>إذا طلبت بمجموع ${min} جنيه أو أكثر تدفع ثمن طلباتك فقط.</li>`;
+    }
+
     function renderCurrentCart() {
+      renderPolicy();
       const ord = getWorkingOrderRef();
       const entries = Object.entries(ord.items || {}).filter(([, q]) => q > 0);
       document.getElementById('currentCartList').innerHTML = entries.length ? entries.map(([id, q]) => {
@@ -1032,6 +1043,11 @@
     async function submitCurrentOrder() {
       const d = document.getElementById('contextDate').value || todayISO();
       const payment = document.getElementById('paymentSelect').value || 'غير محدد';
+      if (payment === 'غير محدد') {
+        document.getElementById('paymentSelect').focus();
+        alert('يرجى اختيار طريقة الدفع');
+        return;
+      }
       if (session.role === 'admin') {
         const u = document.getElementById('adminPersonSelect').value;
         if (!u) return toast('اختر الشخص');
@@ -1044,10 +1060,6 @@
           day.orders[u] = { items, payment, paid: Boolean(day.orders[u] && day.orders[u].paid) };
         }, 'تم حفظ طلب الشخص في الشيت');
         return;
-      }
-      if (payment === 'غير محدد') {
-        document.getElementById('paymentSelect').focus();
-        return toast('اختر طريقة الدفع* الأول');
       }
       try {
         myOrder.payment = payment;
@@ -1109,11 +1121,12 @@
     function onAdminPersonChange() {
       const d = document.getElementById('contextDate').value || todayISO();
       const u = document.getElementById('adminPersonSelect').value;
-      document.getElementById('adminPersonPlace').value = placeOf(adminDb.days[d], u);
+      const day = adminDb.days[d];
+      document.getElementById('adminPersonPlace').value = (day && day.venue && day.venue[u]) || document.getElementById('placeFilter').value || OLD_PLACE;
       renderCurrentCart(); renderMenuGrid();
     }
     function onAdminPlaceChange() { renderCurrentCart(); renderMenuGrid(); }
-    function onPlaceFilterChange() { renderDaysStrip(); renderRosterTable(); }
+    function onPlaceFilterChange() { renderDaysStrip(); renderRosterTable(); onAdminPersonChange(); }
 
     function renderRosterTable() {
       const d = document.getElementById('contextDate').value || todayISO();
