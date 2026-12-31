@@ -581,12 +581,15 @@
       if (u.toLowerCase() === 'admin' || u.toLowerCase() === 'mon3em') {
         try {
           const data = await apiGet({ action: 'adminAll', key: p });
-          if (!data.ok) return toast('بيانات الأدمن غير صحيحة');
+          if (data.ok) {
           session = { role: 'admin', username: 'admin', password: p, name: ADMIN_NAME };
           adminDb = normalizeDb(data.db);
           saveCache(); showApp();
           renderDaysStrip(); renderAdminPersonSelect(); renderRosterTable(); renderAdminPanel();
           return;
+          }
+          // mon3em بباسورده الشخصي يكمل كمستخدم عادي
+          if (u.toLowerCase() === 'admin') return toast('بيانات الأدمن غير صحيحة');
         } catch (e) { return toast('تعذر التحقق من الأدمن'); }
       }
 
@@ -638,26 +641,6 @@
                 name: session.username,
                 displayName: session.name
               },
-              pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
-              authenticatorSelection: {
-                authenticatorAttachment: 'platform',
-                residentKey: 'discouraged',
-                userVerification: 'required'
-              },
-              timeout: 60000
-            }
-          });
-          if (cred && cred.rawId) credIdB64 = bytesToBase64Url(cred.rawId);
-        } catch (e) {}
-      }
-
-      bioMap[key] = credIdB64;
-      credsMap[key] = { username: session.username, password: session.password };
-      localStorage.setItem(BIO_KEY, JSON.stringify(bioMap));
-      localStorage.setItem(CREDS_KEY, JSON.stringify(credsMap));
-      localStorage.setItem(LAST_BIO_KEY, key);
-      toast('تم ربط الدخول السريع على هذا الجهاز');
-    }
               pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
               authenticatorSelection: {
                 authenticatorAttachment: 'platform',
