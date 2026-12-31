@@ -24,6 +24,7 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
       background: linear-gradient(135deg, #4a2e1b 0%, #6b4226 100%); color: #fff; border: none;
     }
+    .hero-name { font-size: 1.65rem; font-weight: 800; line-height: 1.25; }
     .btn {
       font-family: inherit; font-weight: 700; border: none; border-radius: 10px;
       padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
@@ -53,9 +54,7 @@
       border-radius: 10px; padding: 6px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
     }
     .day-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .policy-box {
-      background: #f6e7d4; border: 1px solid #e5cdb0; border-radius: 12px; padding: 14px 16px; line-height: 1.8;
-    }
+    .policy-box { background: #f6e7d4; border: 1px solid #e5cdb0; border-radius: 12px; padding: 14px 16px; line-height: 1.8; }
     .policy-box ul { margin-right: 18px; }
     .cart-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 10px; }
     .cart-item {
@@ -65,19 +64,32 @@
     details.menu-accordion { border: 1px solid var(--border); border-radius: 12px; background: #fff; margin-top: 10px; }
     details.menu-accordion summary { padding: 11px 14px; font-weight: 800; color: var(--primary); cursor: pointer; list-style: none; }
     .menu-accordion-body { padding: 12px 14px; border-top: 1px solid var(--border); }
-    .cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .search-input { width: 100%; border-radius: 999px; padding: 10px 16px; margin-bottom: 10px; }
+    .cat-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .tab-btn {
       font-family: inherit; font-weight: 700; border: 1px solid var(--border);
       background: var(--surface-alt); color: var(--text); border-radius: 999px;
-      padding: 5px 12px; cursor: pointer; font-size: 0.82rem;
+      padding: 6px 14px; cursor: pointer; font-size: 0.85rem;
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-    .menu-item {
+    .cat-heading { color: var(--accent); font-size: 1.05rem; font-weight: 800; margin: 14px 0 8px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1020px) { .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .menu-grid { grid-template-columns: 1fr; } }
+    .menu-card {
       border: 1px solid var(--border); background: var(--surface); border-radius: 12px;
-      padding: 10px 12px; display: flex; flex-direction: column; gap: 5px;
+      padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
     }
-    .menu-item .price { color: var(--accent); font-weight: 800; }
+    .menu-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .menu-card-price { color: var(--green); font-weight: 800; white-space: nowrap; font-size: 0.92rem; }
+    .stepper {
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 3px 6px;
+    }
+    .stepper button {
+      width: 30px; height: 28px; border: none; border-radius: 8px; background: var(--surface-alt);
+      color: var(--primary); font-weight: 800; font-size: 1rem; cursor: pointer;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 9px 7px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
     th { background: var(--surface-alt); color: var(--primary); white-space: nowrap; }
@@ -112,7 +124,7 @@
   <div class="container">
     <header class="card app-header">
       <div>
-        <h1>☕ إدارة طلبات المشاريب — v2</h1>
+        <div class="hero-name" id="heroTitle">☕ إدارة طلبات المشاريب — v2</div>
         <p id="sessionInfo" style="font-size:0.86rem;opacity:0.92;">غير مسجل دخول</p>
       </div>
       <div class="row">
@@ -140,7 +152,7 @@
       <div class="row">
         <div class="row">
           <button class="btn btn-primary btn-sm hidden" id="toggleAdminPanelBtn" onclick="toggleAdminPanel()">⚙️ لوحة تحكم الأدمن</button>
-          <a class="btn btn-soft btn-sm" href="https://ipn.eg/S/mon3em250/instapay/3bExLk" target="_blank" rel="noopener">💳 إنستاباي</a>
+          <a class="btn btn-accent btn-sm" href="https://ipn.eg/S/mon3em250/instapay/3bExLk" target="_blank" rel="noopener">💳 إنستاباي ↗</a>
         </div>
         <div class="row">
           <span class="pill pill-venue" id="activeVenuePill">بنسوار</span>
@@ -149,7 +161,7 @@
         </div>
       </div>
 
-      <div style="margin-top:10px;">
+      <div id="daysStripWrap" style="margin-top:10px;">
         <div class="muted">سجل الأيام المسجلة (اضغط لفتح التفاصيل والحساب):</div>
         <div class="days-strip" id="daysStrip"></div>
       </div>
@@ -165,14 +177,39 @@
       </div>
     </section>
 
-    <!-- تسجيل طلب شخص (يوزر أو أدمن) -->
+    <!-- بطاقة اليوزر الفردية بنفس شكل الجدول + تغيير الباسورد -->
+    <section class="card hidden" id="mySummaryCard">
+      <div class="row" style="margin-bottom:8px;">
+        <h3 style="color:var(--primary);">ملخصي اليوم</h3>
+        <div class="row">
+          <span class="muted" id="myAttendanceLabel"></span>
+          <button class="btn btn-soft btn-sm" onclick="openPasswordModal()">🔑 تغيير كلمة المرور</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الاسم</th>
+              <th>المشاريب</th>
+              <th>الخام</th>
+              <th>المطلوب دفعه بالكامل</th>
+              <th>طريقة الدفع</th>
+              <th>الحالة</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="mySummaryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- تسجيل طلب شخص -->
     <section class="card hidden" id="orderCard">
       <div class="row" style="margin-bottom:10px;">
-        <h3 style="color:var(--primary);">📝 تسجيل طلب شخص</h3>
-        <div class="row">
-          <span class="muted" id="attendanceBadge"></span>
-          <button class="btn btn-soft btn-sm hidden" id="enrollBioBtn" onclick="enrollBiometric()">🔐 ربط البصمة</button>
-        </div>
+        <h3 style="color:var(--primary);">📝 تسجيل طلب</h3>
+        <button class="btn btn-soft btn-sm hidden" id="enrollBioBtn" onclick="enrollBiometric()">🔐 ربط البصمة</button>
       </div>
 
       <div class="grid-3">
@@ -204,15 +241,12 @@
         <div id="currentCartList"></div>
       </div>
 
-      <details class="menu-accordion" id="menuAccordion">
+      <details class="menu-accordion" id="menuAccordion" open>
         <summary>📋 المنيو والأسعار (اضغط لفتح / طي)</summary>
         <div class="menu-accordion-body">
-          <div class="row" style="margin-bottom:10px;">
-            <input id="menuSearch" placeholder="ابحث عن مشروب..." oninput="renderMenuGrid()" style="flex:1;min-width:220px;" />
-            <button class="btn btn-soft btn-sm" onclick="fetchAdminDb()">🔄 تحديث المنيو من الشيت</button>
-          </div>
+          <input id="menuSearch" class="search-input" placeholder="ابحث عن مشروب..." oninput="renderMenuGrid()" />
           <div class="cat-tabs" id="menuCatTabs"></div>
-          <div class="menu-grid" id="menuGrid"></div>
+          <div id="menuSectionsWrap"></div>
         </div>
       </details>
 
@@ -257,7 +291,32 @@
         <button class="btn btn-soft btn-sm" onclick="toggleAdminPanel()">خروج من الأدمن</button>
       </div>
 
-      <!-- 1) الأماكن / الوجهات -->
+      <!-- إضافة يوزرز جدد + جدول الباسوردات -->
+      <div class="admin-section">
+        <h4 style="color:var(--primary);margin-bottom:8px;">إدارة الأشخاص والحسابات (إضافة / يوزر نيم / باسورد)</h4>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <input id="rosterName" placeholder="الاسم" />
+          <input id="rosterUser" placeholder="username" />
+          <input id="rosterPass" placeholder="password" />
+        </div>
+        <button class="btn btn-green btn-sm" onclick="addRosterUser()">+ إضافة شخص جديد</button>
+        <div style="overflow-x:auto;margin-top:10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الاسم</th>
+                <th>username</th>
+                <th>password</th>
+                <th>حذف</th>
+              </tr>
+            </thead>
+            <tbody id="rosterCredsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- الأماكن -->
       <div class="admin-section">
         <h4 style="color:var(--primary);margin-bottom:8px;">1) الأماكن / الوجهات</h4>
         <div class="row">
@@ -272,17 +331,17 @@
         </div>
       </div>
 
-      <!-- 3) إدارة الأقسام -->
+      <!-- الأقسام -->
       <div class="admin-section">
-        <h4 style="color:var(--primary);margin-bottom:8px;">3) إدارة الأقسام (Categories) للمكان الحالي</h4>
+        <h4 style="color:var(--primary);margin-bottom:8px;">3) إدارة الأقسام (Categories)</h4>
         <div class="row" style="margin-bottom:8px;">
-          <input id="newCategoryName" placeholder="اسم قسم جديد (مثال: سموذي)..." />
+          <input id="newCategoryName" placeholder="اسم قسم جديد..." />
           <button class="btn btn-accent btn-sm" onclick="addCategory()">+ إضافة قسم</button>
         </div>
         <div id="categoriesManageList"></div>
       </div>
 
-      <!-- 4) إضافة وتعديل أصناف المنيو (بزيادات 5 جنيه) -->
+      <!-- أصناف المنيو -->
       <div class="admin-section">
         <h4 style="color:var(--primary);margin-bottom:8px;">4) إضافة وتعديل أصناف المنيو (بزيادات 5 جنيه)</h4>
         <div class="grid-3" style="margin-bottom:10px;">
@@ -300,31 +359,22 @@
         </div>
         <div id="menuManageList"></div>
       </div>
-
-      <!-- 5) إدارة الأشخاص (اليوزر نيم والباسورد) -->
-      <div class="admin-section">
-        <h4 style="color:var(--primary);margin-bottom:8px;">5) إدارة الأشخاص والحسابات (يوزر نيم + باسورد)</h4>
-        <div class="row" style="margin-bottom:10px;">
-          <input id="rosterName" placeholder="الاسم" />
-          <input id="rosterUser" placeholder="username" />
-          <input id="rosterPass" placeholder="password" />
-          <button class="btn btn-green btn-sm" onclick="addRosterUser()">+ إضافة شخص</button>
-        </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>الاسم</th>
-                <th>username</th>
-                <th>password</th>
-                <th>حذف</th>
-              </tr>
-            </thead>
-            <tbody id="rosterCredsBody"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
+  </div>
+
+  <!-- مودال تغيير الباسورد لليوزر -->
+  <div class="modal-backdrop" id="passwordModal">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="row" style="margin-bottom:10px;">
+        <h3 style="color:var(--primary);">🔑 تغيير كلمة المرور</h3>
+        <button class="btn btn-soft btn-sm" onclick="closePasswordModal()">إغلاق ✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <input type="password" id="oldPassInput" placeholder="كلمة المرور الحالية" />
+        <input type="password" id="newPassInput" placeholder="كلمة المرور الجديدة" />
+        <button class="btn btn-green" onclick="submitPasswordChange()">حفظ كلمة المرور</button>
+      </div>
+    </div>
   </div>
 
   <!-- مودال تعديل طلب شخص من الأدمن -->
@@ -372,7 +422,6 @@
     const API_URL_V2 = 'https://script.google.com/macros/s/AKfycbxv_V2adFGaVx8lusIwpssXCgRp1ghNohYqd_QOYrm3unMmzwzrxhpM6kaavLxp4eFYMg/exec';
 
     const DEFAULT_CATEGORIES = ['كافيين', 'سُخن', 'ساقع', 'أيس كافيين', 'موهيتو', 'الأسموزي', 'فرابيه', 'ميلك شيك', 'سموكينج', 'الإضافات'];
-
     const DEFAULT_MENU = [
       { id: 'c1', name: 'قهوة تركى', cat: 'كافيين', note: '', price: 60 },
       { id: 'c2', name: 'قهوة فرنساوى', cat: 'كافيين', note: '', price: 70 },
@@ -477,14 +526,7 @@
     ];
 
     let session = null;
-    let adminDb = {
-      roster: [],
-      days: {},
-      venues: ['بنسوار', 'ونس'],
-      activeVenue: 'بنسوار',
-      categories: DEFAULT_CATEGORIES.slice(),
-      menu: DEFAULT_MENU.slice()
-    };
+    let adminDb = { roster: [], days: {}, venues: ['بنسوار', 'ونس'], activeVenue: 'بنسوار', categories: DEFAULT_CATEGORIES.slice(), menu: DEFAULT_MENU.slice() };
     let myOrder = { items: {}, payment: 'غير محدد', paid: false };
     let myAttendance = null;
     let activeCat = 'الكل';
@@ -496,15 +538,11 @@
       const d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
-    function nowTimeAr() {
-      return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    }
+    function nowTimeAr() { return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
     function toast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2400);
     }
     function normalizeDb(raw) {
       const d = raw || {};
@@ -517,20 +555,15 @@
         menu: Array.isArray(d.menu) && d.menu.length ? d.menu : DEFAULT_MENU.slice()
       };
     }
-    function saveCache() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ session, myOrder, myAttendance, adminDb })); } catch (e) {}
-    }
+    function saveCache() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ session, myOrder, myAttendance, adminDb })); } catch (e) {} }
     async function apiGet(params) {
-      const qs = new URLSearchParams(params).toString();
-      const res = await fetch(`${API_URL_V2}?${qs}&t=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetch(`${API_URL_V2}?${new URLSearchParams(params).toString()}&t=${Date.now()}`, { cache: 'no-store' });
       return res.json();
     }
     async function apiPost(payload) {
       const res = await fetch(API_URL_V2, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
-        redirect: 'follow'
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload), redirect: 'follow'
       });
       const data = await res.json();
       if (!data || !data.ok) throw new Error((data && data.error) || 'SAVE_FAILED');
@@ -538,15 +571,12 @@
     }
 
     function calcOrder(order) {
-      let raw = 0, count = 0;
-      const parts = [];
+      let raw = 0, count = 0; const parts = [];
       Object.entries((order && order.items) || {}).forEach(([id, qty]) => {
         if (!qty) return;
         const m = adminDb.menu.find(x => x.id === id);
         if (!m) return;
-        raw += Number(m.price || 0) * qty;
-        count += qty;
-        parts.push(`${qty} ${m.name}`);
+        raw += Number(m.price || 0) * qty; count += qty; parts.push(`${qty} ${m.name}`);
       });
       const total = Math.max(MIN_CHARGE, raw);
       return { raw, count, total, isMin: raw < MIN_CHARGE, text: parts.length ? parts.join(' + ') : 'بدون مشروب (مينيمم)' };
@@ -583,16 +613,13 @@
             rp: { name: 'Drinks App v2' },
             user: { id: new TextEncoder().encode(session.username), name: session.username, displayName: session.name },
             pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
-            authenticatorSelection: { userVerification: 'required' },
-            timeout: 60000
+            authenticatorSelection: { userVerification: 'required' }, timeout: 60000
           }
         });
         const bioMap = JSON.parse(localStorage.getItem(BIO_KEY) || '{}');
         const credsMap = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
-        bioMap[session.username] = cred.id;
-        credsMap[session.username] = session.password;
-        localStorage.setItem(BIO_KEY, JSON.stringify(bioMap));
-        localStorage.setItem(CREDS_KEY, JSON.stringify(credsMap));
+        bioMap[session.username] = cred.id; credsMap[session.username] = session.password;
+        localStorage.setItem(BIO_KEY, JSON.stringify(bioMap)); localStorage.setItem(CREDS_KEY, JSON.stringify(credsMap));
         toast('تم ربط البصمة بهذا الجهاز');
       } catch (e) { toast('تعذر ربط البصمة'); }
     }
@@ -604,8 +631,7 @@
       if (!u || !bioMap[u] || !credsMap[u]) return toast('اربط البصمة أولاً بعد الدخول بالباسورد');
       try {
         await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), userVerification: 'required', timeout: 60000 } });
-        document.getElementById('loginPass').value = credsMap[u];
-        await loginWithPassword();
+        document.getElementById('loginPass').value = credsMap[u]; await loginWithPassword();
       } catch (e) { toast('فشل التحقق بالبصمة'); }
     }
 
@@ -614,7 +640,8 @@
       document.getElementById('contextBar').classList.remove('hidden');
       document.getElementById('orderCard').classList.remove('hidden');
       document.getElementById('logoutBtn').classList.remove('hidden');
-      document.getElementById('sessionInfo').textContent = `${session.name} (${session.role === 'admin' ? 'أدمن' : 'حساب شخصي'})`;
+      document.getElementById('heroTitle').textContent = `☕ ${session.name}`;
+      document.getElementById('sessionInfo').textContent = session.role === 'admin' ? 'صلاحية الأدمن' : `حساب شخصي (${session.username})`;
       if (!document.getElementById('contextDate').value) document.getElementById('contextDate').value = todayISO();
 
       if (session.role === 'admin') {
@@ -622,18 +649,35 @@
         document.getElementById('copySummaryBtn').classList.remove('hidden');
         document.getElementById('rosterTableCard').classList.remove('hidden');
         document.getElementById('adminPersonPickerWrap').classList.remove('hidden');
+        document.getElementById('daysStripWrap').classList.remove('hidden');
       } else {
+        document.getElementById('mySummaryCard').classList.remove('hidden');
         document.getElementById('enrollBioBtn').classList.remove('hidden');
+        document.getElementById('daysStripWrap').classList.add('hidden');
       }
-      renderVenuePill();
-      renderQuickSelect();
-      renderMenuTabs();
-      renderMenuGrid();
+      renderVenuePill(); renderQuickSelect(); renderMenuTabs(); renderMenuGrid();
     }
 
     function logout() { session = null; localStorage.removeItem(STORAGE_KEY); location.reload(); }
     function toggleAdminPanel() { document.getElementById('adminControlPanel').classList.toggle('hidden'); }
     function renderVenuePill() { document.getElementById('activeVenuePill').textContent = adminDb.activeVenue || 'بنسوار'; }
+
+    function openPasswordModal() { document.getElementById('passwordModal').classList.add('open'); }
+    function closePasswordModal() { document.getElementById('passwordModal').classList.remove('open'); }
+    async function submitPasswordChange() {
+      const oldPassword = document.getElementById('oldPassInput').value;
+      const newPassword = document.getElementById('newPassInput').value.trim();
+      if (!oldPassword || !newPassword) return toast('أكمل الحقول');
+      try {
+        await apiPost({ action: 'changePassword', username: session.username, oldPassword, newPassword });
+        session.password = newPassword;
+        saveCache();
+        document.getElementById('oldPassInput').value = '';
+        document.getElementById('newPassInput').value = '';
+        closePasswordModal();
+        toast('تم تغيير كلمة المرور بنجاح');
+      } catch (e) { toast('تأكد من كلمة المرور الحالية'); }
+    }
 
     function renderQuickSelect() {
       const sel = document.getElementById('quickSelect');
@@ -643,8 +687,7 @@
     function onQuickSelectChange() {
       const id = document.getElementById('quickSelect').value;
       if (!id) return;
-      addItemToCurrentCart(id, 1);
-      document.getElementById('quickSelect').value = '';
+      addItemToCurrentCart(id, 1); document.getElementById('quickSelect').value = '';
     }
 
     function renderMenuTabs() {
@@ -656,21 +699,38 @@
 
     function renderMenuGrid() {
       const q = (document.getElementById('menuSearch').value || '').trim().toLowerCase();
-      const list = adminDb.menu.filter(m =>
-        (activeCat === 'الكل' || m.cat === activeCat) &&
-        (!q || m.name.toLowerCase().includes(q) || (m.note || '').toLowerCase().includes(q))
-      );
-      document.getElementById('menuGrid').innerHTML = list.map(m => `
-        <div class="menu-item">
-          <strong>${m.name}</strong>
-          ${m.note ? `<span class="muted">${m.note}</span>` : ''}
-          <span class="price">${m.price} ج</span>
-          <div class="row">
-            <button class="btn btn-primary btn-sm" onclick="addItemToCurrentCart('${m.id}', 1)">+1</button>
-            <button class="btn btn-accent btn-sm" onclick="addItemToCurrentCart('${m.id}', 2)">+2</button>
+      const ord = getWorkingOrderRef();
+      const items = ord.items || {};
+      const catsToShow = activeCat === 'الكل' ? adminDb.categories : [activeCat];
+
+      document.getElementById('menuSectionsWrap').innerHTML = catsToShow.map(cat => {
+        const list = adminDb.menu.filter(m => m.cat === cat && (!q || m.name.toLowerCase().includes(q) || (m.note || '').toLowerCase().includes(q)));
+        if (!list.length) return '';
+        return `
+          <div class="cat-heading">${cat}</div>
+          <div class="menu-grid">
+            ${list.map(m => {
+              const qty = items[m.id] || 0;
+              return `
+                <div class="menu-card">
+                  <div class="menu-card-top">
+                    <div>
+                      <strong>${m.name}</strong>
+                      ${m.note ? `<div class="muted">${m.note}</div>` : ''}
+                    </div>
+                    <span class="menu-card-price">${m.price} ج</span>
+                  </div>
+                  <div class="stepper">
+                    <button onclick="changeCurrentQty('${m.id}', -1)">-</button>
+                    <strong>${qty}</strong>
+                    <button onclick="changeCurrentQty('${m.id}', 1)">+</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function getWorkingOrderRef() {
@@ -688,19 +748,24 @@
       const ord = getWorkingOrderRef();
       ord.items = ord.items || {};
       ord.items[id] = (ord.items[id] || 0) + qty;
-      saveCache(); renderCurrentCart(); toast(`تمت إضافة ${qty}`);
+      saveCache(); renderCurrentCart(); renderMenuGrid();
     }
     function changeCurrentQty(id, delta) {
       const ord = getWorkingOrderRef();
       ord.items = ord.items || {};
       const next = (ord.items[id] || 0) + delta;
       if (next <= 0) delete ord.items[id]; else ord.items[id] = next;
-      saveCache(); renderCurrentCart();
+      saveCache(); renderCurrentCart(); renderMenuGrid();
+    }
+    function removeCurrentItem(id) {
+      const ord = getWorkingOrderRef();
+      delete ord.items[id];
+      saveCache(); renderCurrentCart(); renderMenuGrid();
     }
     function clearCurrentCart() {
       const ord = getWorkingOrderRef();
       ord.items = {};
-      saveCache(); renderCurrentCart(); toast('تم تفريغ الطلب');
+      saveCache(); renderCurrentCart(); renderMenuGrid(); toast('تم تفريغ الطلب');
     }
 
     function renderCurrentCart() {
@@ -716,7 +781,7 @@
               <button class="btn btn-soft btn-sm" onclick="changeCurrentQty('${id}', -1)">-</button>
               <strong>${q}</strong>
               <button class="btn btn-soft btn-sm" onclick="changeCurrentQty('${id}', 1)">+</button>
-              <button class="btn btn-danger btn-sm" onclick="delete ordRefFix('${id}')">حذف</button>
+              <button class="btn btn-danger btn-sm" onclick="removeCurrentItem('${id}')">حذف</button>
             </div>
           </div>
         `;
@@ -726,11 +791,23 @@
       document.getElementById('cartStatsText').textContent = `المختار: ${c.count} مشروب | الخام: ${c.raw} ج.م`;
       document.getElementById('cartFinalBill').textContent = `💳 المطلوب دفعه بالكامل: ${c.total} ج.م`;
     }
-    window.ordRefFix = (id) => { const ord = getWorkingOrderRef(); delete ord.items[id]; saveCache(); renderCurrentCart(); };
 
     function renderUserView() {
-      document.getElementById('attendanceBadge').textContent = `✅ حضورك اليوم: ${myAttendance || nowTimeAr()}`;
-      renderCurrentCart();
+      document.getElementById('myAttendanceLabel').textContent = `✅ حضورك اليوم: ${myAttendance || nowTimeAr()}`;
+      const c = calcOrder(myOrder);
+      document.getElementById('mySummaryBody').innerHTML = `
+        <tr>
+          <td>1</td>
+          <td><strong>${session.name}</strong></td>
+          <td>${c.text} ${c.isMin ? '<span class="pill pill-min">مينيمم</span>' : ''}</td>
+          <td>${c.raw} ج</td>
+          <td><span class="pill pill-bill">${c.total} ج</span></td>
+          <td><span class="pill pill-venue">${myOrder.payment || 'غير محدد'}</span></td>
+          <td><span class="pill ${myOrder.paid ? 'pill-ok' : 'pill-min'}">${myOrder.paid ? 'تم الدفع' : 'لم يدفع بعد'}</span></td>
+          <td><a class="btn btn-accent btn-sm" href="https://ipn.eg/S/mon3em250/instapay/3bExLk" target="_blank" rel="noopener">إنستاباي</a></td>
+        </tr>
+      `;
+      renderCurrentCart(); renderMenuGrid();
     }
 
     async function onContextDateChange() {
@@ -754,14 +831,11 @@
       const payment = document.getElementById('paymentSelect').value || 'غير محدد';
       try {
         if (session.role === 'admin') {
-          const u = document.getElementById('adminPersonSelect').value;
-          const ord = getWorkingOrderRef();
-          ord.payment = payment;
+          const ord = getWorkingOrderRef(); ord.payment = payment;
           await apiPost({ action: 'adminSave', key: ADMIN_PASS, db: adminDb });
           saveCache(); renderRosterTable(); toast('تم حفظ طلب الشخص في الشيت');
         } else {
-          myOrder.payment = payment;
-          myAttendance = myAttendance || nowTimeAr();
+          myOrder.payment = payment; myAttendance = myAttendance || nowTimeAr();
           await apiPost({ action: 'checkInAndOrder', username: session.username, password: session.password, date: d, time: myAttendance, order: myOrder });
           saveCache(); renderUserView(); toast('تم تسجيل / تحديث طلبك');
         }
@@ -772,8 +846,7 @@
       try {
         const data = await apiGet({ action: 'adminAll', key: ADMIN_PASS });
         if (!data.ok) return toast('تعذر جلب بيانات الأدمن');
-        adminDb = normalizeDb(data.db);
-        saveCache();
+        adminDb = normalizeDb(data.db); saveCache();
         renderVenuePill(); renderQuickSelect(); renderMenuTabs(); renderMenuGrid();
         renderDaysStrip(); renderAdminPersonSelect(); renderRosterTable(); renderAdminPanel();
       } catch (e) { toast('تعذر الاتصال بالخادم'); }
@@ -784,10 +857,8 @@
       const dates = Object.keys(adminDb.days || {}).sort().reverse();
       document.getElementById('daysStrip').innerHTML = dates.map(d => {
         const day = adminDb.days[d] || { orders: {} };
-        const count = adminDb.roster.length;
-        let sum = 0;
-        adminDb.roster.forEach(r => { sum += calcOrder((day.orders || {})[r.username]).total; });
-        return `<button class="day-chip ${d === cur ? 'active' : ''}" onclick="document.getElementById('contextDate').value='${d}';onContextDateChange();">📅 ${d} • ${adminDb.activeVenue} • ${count} فرد • ${sum} ج</button>`;
+        let sum = 0; adminDb.roster.forEach(r => { sum += calcOrder((day.orders || {})[r.username]).total; });
+        return `<button class="day-chip ${d === cur ? 'active' : ''}" onclick="document.getElementById('contextDate').value='${d}';onContextDateChange();">📅 ${d} • ${adminDb.activeVenue} • ${adminDb.roster.length} فرد • ${sum} ج</button>`;
       }).join('');
     }
 
@@ -796,9 +867,9 @@
       const prev = sel.value;
       sel.innerHTML = adminDb.roster.map((r, i) => `<option value="${r.username}">${i + 1}. ${r.name}</option>`).join('');
       if (prev && adminDb.roster.some(r => r.username === prev)) sel.value = prev;
-      renderCurrentCart();
+      renderCurrentCart(); renderMenuGrid();
     }
-    function onAdminPersonChange() { renderCurrentCart(); }
+    function onAdminPersonChange() { renderCurrentCart(); renderMenuGrid(); }
 
     function renderRosterTable() {
       const d = document.getElementById('contextDate').value || todayISO();
@@ -842,14 +913,12 @@
       const d = document.getElementById('contextDate').value || todayISO();
       const day = (adminDb.days && adminDb.days[d]) || { orders: {} };
       const ord = (day.orders && day.orders[username]) || { items: {}, payment: 'غير محدد', paid: false };
-      modalUsername = username;
-      modalDraft = JSON.parse(JSON.stringify(ord));
+      modalUsername = username; modalDraft = JSON.parse(JSON.stringify(ord));
       document.getElementById('editOrderTitle').textContent = `تعديل طلب: ${r.name}`;
       document.getElementById('modalDrinkSelect').innerHTML = adminDb.menu.map(m => `<option value="${m.id}">${m.name} (${m.price} ج)</option>`).join('');
       document.getElementById('modalPaymentSelect').value = modalDraft.payment || 'غير محدد';
       document.getElementById('modalPaidCheck').checked = Boolean(modalDraft.paid);
-      renderModalItems();
-      document.getElementById('editOrderModal').classList.add('open');
+      renderModalItems(); document.getElementById('editOrderModal').classList.add('open');
     }
     function closeEditModal() { document.getElementById('editOrderModal').classList.remove('open'); }
     function modalAddDrink(q) { const id = document.getElementById('modalDrinkSelect').value; modalDraft.items[id] = (modalDraft.items[id] || 0) + q; renderModalItems(); }
@@ -870,7 +939,6 @@
       catch (e) { toast('تعذر الحفظ'); }
     }
 
-    // إدارة لوحة الأدمن
     function renderAdminPanel() {
       document.getElementById('adminActiveVenueSelect').innerHTML = adminDb.venues.map(v => `<option value="${v}" ${v === adminDb.activeVenue ? 'selected' : ''}>${v}</option>`).join('');
       document.getElementById('newItemCat').innerHTML = adminDb.categories.map(c => `<option value="${c}">${c}</option>`).join('');
@@ -898,11 +966,12 @@
         </div>
       `).join('');
 
-      document.getElementById('rosterCredsBody').innerHTML = adminDb.roster.map(r => `
+      document.getElementById('rosterCredsBody').innerHTML = adminDb.roster.map((r, i) => `
         <tr>
+          <td>${i + 1}</td>
           <td><strong>${r.name}</strong></td>
           <td>${r.username}</td>
-          <td>${r.password}</td>
+          <td><code>${r.password}</code></td>
           <td><button class="btn btn-danger btn-sm" onclick="removeRosterUser('${r.username}')">حذف</button></td>
         </tr>
       `).join('');
@@ -918,19 +987,14 @@
     async function addVenue() { const v = document.getElementById('newVenueName').value.trim(); if (!v) return; if (!adminDb.venues.includes(v)) adminDb.venues.push(v); adminDb.activeVenue = v; document.getElementById('newVenueName').value = ''; await persistAdmin('تمت إضافة المكان'); }
     async function addCategory() { const c = document.getElementById('newCategoryName').value.trim(); if (!c) return; if (!adminDb.categories.includes(c)) adminDb.categories.push(c); document.getElementById('newCategoryName').value = ''; await persistAdmin('تمت إضافة القسم'); }
     async function renameCategory(idx) {
-      const oldName = adminDb.categories[idx];
-      const nextName = (document.getElementById(`catInput_${idx}`).value || '').trim();
-      if (!nextName) return;
-      adminDb.categories[idx] = nextName;
-      adminDb.menu.forEach(m => { if (m.cat === oldName) m.cat = nextName; });
+      const oldName = adminDb.categories[idx]; const nextName = (document.getElementById(`catInput_${idx}`).value || '').trim();
+      if (!nextName) return; adminDb.categories[idx] = nextName; adminDb.menu.forEach(m => { if (m.cat === oldName) m.cat = nextName; });
       await persistAdmin('تم حفظ اسم القسم');
     }
     async function deleteCategory(idx) { adminDb.categories.splice(idx, 1); await persistAdmin('تم حذف القسم'); }
     function stepDraftPrice(d) { draftPrice = Math.max(5, draftPrice + d); document.getElementById('draftPriceLabel').textContent = draftPrice; }
     async function addMenuItem() {
-      const name = document.getElementById('newItemName').value.trim();
-      const note = document.getElementById('newItemNote').value.trim();
-      const cat = document.getElementById('newItemCat').value;
+      const name = document.getElementById('newItemName').value.trim(); const note = document.getElementById('newItemNote').value.trim(); const cat = document.getElementById('newItemCat').value;
       if (!name) return toast('اكتب اسم المشروب');
       adminDb.menu.push({ id: 'm_' + Date.now(), name, cat, note, price: draftPrice });
       document.getElementById('newItemName').value = ''; document.getElementById('newItemNote').value = '';
@@ -939,9 +1003,7 @@
     async function stepItemPrice(id, d) { const m = adminDb.menu.find(x => x.id === id); if (!m) return; m.price = Math.max(5, Number(m.price || 0) + d); await persistAdmin('تم تحديث السعر'); }
     async function deleteMenuItem(id) { adminDb.menu = adminDb.menu.filter(x => x.id !== id); await persistAdmin('تم حذف الصنف'); }
     async function addRosterUser() {
-      const name = document.getElementById('rosterName').value.trim();
-      const username = document.getElementById('rosterUser').value.trim();
-      const password = document.getElementById('rosterPass').value.trim();
+      const name = document.getElementById('rosterName').value.trim(); const username = document.getElementById('rosterUser').value.trim(); const password = document.getElementById('rosterPass').value.trim();
       if (!name || !username || !password) return toast('أكمل البيانات');
       if (adminDb.roster.some(r => r.username === username)) return toast('اليوزر موجود');
       adminDb.roster.push({ name, username, password });
@@ -954,17 +1016,13 @@
       const d = document.getElementById('contextDate').value || todayISO();
       const day = (adminDb.days && adminDb.days[d]) || { orders: {} };
       const lines = [`☕ ملخص طلبات يوم ${d} (${adminDb.activeVenue})`, ''];
-      const agg = {};
-      let grandTotal = 0;
+      const agg = {}; let grandTotal = 0;
       adminDb.roster.forEach(r => {
         const ord = (day.orders && day.orders[r.username]) || { items: {}, payment: 'غير محدد', paid: false };
-        const c = calcOrder(ord);
-        grandTotal += c.total;
+        const c = calcOrder(ord); grandTotal += c.total;
         lines.push(`• ${r.name}: ${c.text} — حسابه ${c.total} ج (${ord.paid ? 'تم الدفع' : 'لم يدفع بعد'})`);
         Object.entries(ord.items || {}).forEach(([id, q]) => {
-          if (!q) return;
-          const m = adminDb.menu.find(x => x.id === id);
-          if (!m) return;
+          if (!q) return; const m = adminDb.menu.find(x => x.id === id); if (!m) return;
           if (!agg[id]) agg[id] = { name: m.name, minQty: 0, regQty: 0 };
           if (c.isMin) agg[id].minQty += q; else agg[id].regQty += q;
         });
