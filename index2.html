@@ -591,35 +591,68 @@
       } catch (e) { toast('تعذر الاتصال بالخادم'); }
     }
 
+    function normalizeUserKey(u) {
+      return String(u || '').trim().toLowerCase();
+    }
+
     async function enrollBiometric() {
       if (!session || session.role !== 'user' || !window.PublicKeyCredential) return toast('البصمة غير مدعومة');
       try {
+        const key = normalizeUserKey(session.username);
         const cred = await navigator.credentials.create({
           publicKey: {
             challenge: crypto.getRandomValues(new Uint8Array(32)),
             rp: { name: 'Drinks App v2' },
-            user: { id: new TextEncoder().encode(session.username), name: session.username, displayName: session.name },
+            user: { id: new TextEncoder().encode(key), name: key, displayName: session.name },
             pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
-            authenticatorSelection: { userVerification: 'required' }, timeout: 60000
+            authenticatorSelection: { userVerification: 'required' },
+            timeout: 60000
           }
         });
         const bioMap = JSON.parse(localStorage.getItem(BIO_KEY) || '{}');
         const credsMap = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
-        bioMap[session.username] = cred.id; credsMap[session.username] = session.password;
-        localStorage.setItem(BIO_KEY, JSON.stringify(bioMap)); localStorage.setItem(CREDS_KEY, JSON.stringify(credsMap));
+        bioMap[key] = cred.id;
+        credsMap[key] = { username: session.username, password: session.password };
+        localStorage.setItem(BIO_KEY, JSON.stringify(bioMap));
+        localStorage.setItem(CREDS_KEY, JSON.stringify(credsMap));
+        localStorage.setItem('drinks_app_v2_last_bio_user', key);
         toast('تم ربط البصمة بهذا الجهاز');
-      } catch (e) { toast('تعذر ربط البصمة'); }
+      } catch (e) {
+        toast('تعذر ربط البصمة');
+      }
     }
 
     async function loginWithBiometric() {
-      const u = document.getElementById('loginUser').value.trim();
       const bioMap = JSON.parse(localStorage.getItem(BIO_KEY) || '{}');
       const credsMap = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
-      if (!u || !bioMap[u] || !credsMap[u]) return toast('اربط البصمة أولاً بعد الدخول بالباسورد');
+      let key = normalizeUserKey(document.getElementById('loginUser').value);
+
+      if (!key) {
+        key = normalizeUserKey(localStorage.getItem('drinks_app_v2_last_bio_user'));
+        if (key && credsMap[key]) {
+          document.getElementById('loginUser').value = credsMap[key].username || key;
+        }
+      }
+
+      const saved = credsMap[key];
+      if (!key || !bioMap[key] || !saved) {
+        return toast('اربط البصمة أولاً بعد الدخول بالباسورد');
+      }
+
       try {
-        await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), userVerification: 'required', timeout: 60000 } });
-        document.getElementById('loginPass').value = credsMap[u]; await loginWithPassword();
-      } catch (e) { toast('فشل التحقق بالبصمة'); }
+        await navigator.credentials.get({
+          publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+        document.getElementById('loginUser').value = saved.username || key;
+        document.getElementById('loginPass').value = saved.password || saved;
+        await loginWithPassword();
+      } catch (e) {
+        toast('فشل التحقق بالبصمة');
+      }
     }
 
     function showApp() {
