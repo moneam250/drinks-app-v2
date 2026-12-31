@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إدارة طلبات المشاريب — v2</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4a2e1b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #faf6f0; --surface: #fffdf9; --surface-alt: #f3ece1;
+      --primary: #4a2e1b; --accent: #b86f2c; --accent-soft: #f5e5d3;
+      --green: #2c5e3b; --green-soft: #e3f0e7; --danger: #a93226; --danger-soft: #fae6e4;
+      --text: #2a1d14; --muted: #6e5c4f; --border: #e5d8c8; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Cairo', 'Tajawal', sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 1040px; margin: 0 auto 48px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    header.app-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: linear-gradient(135deg, #4a2e1b 0%, #6b4226 100%); color: #fff; border: none;
+    }
+    .btn {
+      font-family: inherit; font-weight: 700; border: none; border-radius: 10px;
+      padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-soft { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+    input, select {
+      font-family: inherit; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .badge { padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .badge-ok { background: var(--green-soft); color: var(--green); }
+    .badge-no { background: var(--danger-soft); color: var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    th { background: var(--surface-alt); color: var(--primary); }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .items-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .item-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--primary); color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-weight: 700; z-index: 999; display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card app-header">
+      <div>
+        <h1>☕ إدارة طلبات المشاريب — v2</h1>
+        <p id="sessionInfo" style="font-size:0.86rem;opacity:0.9;">غير مسجل دخول</p>
+      </div>
+      <div class="row">
+        <button class="btn btn-accent btn-sm hidden" id="copySummaryBtn" onclick="copyDetailedSummary()">📋 نسخ الملخص التفصيلي</button>
+        <button class="btn btn-soft btn-sm hidden" id="logoutBtn" onclick="logout()">خروج</button>
+      </div>
+    </header>
+
+    <section class="card" id="loginCard">
+      <h3 style="color:var(--primary);margin-bottom:10px;">تسجيل الدخول (حساب شخصي أو أدمن)</h3>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <input id="loginUser" placeholder="اسم المستخدم (مثال: mon3em أو admin)" autocomplete="username" />
+        <input id="loginPass" type="password" placeholder="كلمة المرور (للأدمن: 2712)" autocomplete="current-password" />
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="loginWithPassword()">دخول + إثبات حضور اليوم</button>
+        <button class="btn btn-accent" onclick="loginWithBiometric()">دخول بالبصمة</button>
+      </div>
+      <p class="muted" style="margin-top:8px;">البصمة تُربط بجهازك بعد أول دخول ناجح بالباسورد.</p>
+    </section>
+
+    <section class="card hidden" id="userCard">
+      <div class="row" style="margin-bottom:12px;">
+        <div>
+          <h3 style="color:var(--primary);">طلبي وحضوري اليوم</h3>
+          <span class="muted" id="userAttendanceBadge"></span>
+        </div>
+        <button class="btn btn-soft btn-sm" onclick="enrollBiometric()">🔐 ربط البصمة بهذا الجهاز</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:12px;">
+        <select id="userDrinkSelect"></select>
+        <select id="userPaymentSelect" onchange="updatePaymentMethod()">
+          <option value="">-- اختر طريقة الدفع --</option>
+          <option value="كاش">كاش</option>
+          <option value="انستاباي">انستاباي</option>
+          <option value="فودافون كاش">فودافون كاش</option>
+          <option value="وي باي">وي باي</option>
+        </select>
+      </div>
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn btn-green" onclick="addDrinkToMe()">+ إضافة مشروب وحفظ</button>
+        <a class="btn btn-soft btn-sm" href="https://ipn.eg/S/mon3em250/instapay/3bExLk" target="_blank" rel="noopener">💳 إنستاباي</a>
+      </div>
+      <div id="myOrderSummary" class="card" style="background:var(--bg);"></div>
+    </section>
+
+    <section class="card hidden" id="adminCard">
+      <div class="row" style="margin-bottom:12px;">
+        <h3 style="color:var(--primary);">⚙️ لوحة الأدمن — كل الأشخاص والحضور</h3>
+        <div class="row">
+          <input type="date" id="adminDate" onchange="fetchAdminDb()" />
+          <button class="btn btn-soft btn-sm" onclick="fetchAdminDb()">🔄 تحديث</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <input id="rosterName" placeholder="اسم الشخص" />
+        <input id="rosterUser" placeholder="username" />
+        <input id="rosterPass" placeholder="password" />
+        <button class="btn btn-green btn-sm" onclick="addRosterUser()">+ إضافة شخص</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th><th>اليوزر</th><th>الحضور اليوم</th><th>الطلب</th><th>الحساب</th><th>الدفع</th><th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ADMIN_PASS = '2712';
+    const MIN_CHARGE = 60;
+    const STORAGE_KEY = 'drinks_app_v2_data';
+    const BIO_KEY = 'drinks_app_v2_bio_map';
+    const CREDS_KEY = 'drinks_app_v2_device_creds';
+
+    // ضع هنا رابط الـ Web App (/exec) الناتج من مشروع Apps Script الخاص بك
+    const API_URL_V2 = 'PUT_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
+
+    const MENU = [
+      { id: 'bh1', name: 'شاي', price: 45 },
+      { id: 'bh3', name: 'شاي باللبن', price: 55 },
+      { id: 'bc1', name: 'قهوة تركى', price: 60 },
+      { id: 'bc2', name: 'قهوة فرنساوى', price: 70 },
+      { id: 'bs1', name: 'كازوزة', price: 60 },
+      { id: 'bi3', name: 'أيس لاتيه', price: 95 }
+    ];
+
+    let session = null; // { role, username, password, name }
+    let adminDb = { roster: [], days: {} };
+    let myOrder = { items: {}, payment: '', paid: false };
+    let myAttendance = null;
+
+    function todayISO() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function nowTimeAr() {
+      return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ session, myOrder, myAttendance, adminDb }));
+      } catch (e) {}
+    }
+
+    function ensureApiConfigured() {
+      if (!API_URL_V2 || API_URL_V2.includes('PUT_YOUR_APPS_SCRIPT_EXEC_URL_HERE')) {
+        toast('حط رابط Web App (/exec) في API_URL_V2 الأول');
+        return false;
+      }
+      return true;
+    }
+
+    async function apiGet(params) {
+      if (!ensureApiConfigured()) throw new Error('API_NOT_CONFIGURED');
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`${API_URL_V2}?${qs}&t=${Date.now()}`, { cache: 'no-store' });
+      return res.json();
+    }
+
+    async function apiPost(payload) {
+      if (!ensureApiConfigured()) throw new Error('API_NOT_CONFIGURED');
+      const res = await fetch(API_URL_V2, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      });
+      const data = await res.json();
+      if (!data || !data.ok) {
+        throw new Error((data && data.error) || 'SAVE_FAILED');
+      }
+      return data;
+    }
+
+    async function loginWithPassword() {
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value;
+      if (!u || !p) return toast('أدخل اسم المستخدم وكلمة المرور');
+
+      if (u === 'admin' && p === ADMIN_PASS) {
+        session = { role: 'admin', username: 'admin', password: p, name: 'الأدمن' };
+        saveLocalCache();
+        showApp();
+        await fetchAdminDb();
+        return;
+      }
+
+      try {
+        const date = todayISO();
+        const data = await apiGet({ action: 'userData', username: u, password: p, date });
+        if (!data.ok) return toast('بيانات الدخول غير صحيحة');
+
+        session = { role: 'user', username: u, password: p, name: data.user.name };
+        myOrder = data.order || { items: {}, payment: '', paid: false };
+        myAttendance = data.attendanceTime || nowTimeAr();
+
+        if (!data.attendanceTime) {
+          await apiPost({
+            action: 'checkInAndOrder',
+            username: u,
+            password: p,
+            date,
+            time: myAttendance,
+            order: myOrder
+          });
+        }
+        saveLocalCache();
+        showApp();
+        renderUser();
+      } catch (e) {
+        toast('تعذر الاتصال بالخادم أو التحقق من البيانات');
+      }
+    }
+
+    async function enrollBiometric() {
+      if (!session || session.role !== 'user' || !window.PublicKeyCredential) return toast('البصمة غير مدعومة على هذا الجهاز');
+      try {
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            rp: { name: 'Drinks App v2' },
+            user: { id: new TextEncoder().encode(session.username), name: session.username, displayName: session.name },
+            pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
+            authenticatorSelection: { userVerification: 'required' },
+            timeout: 60000
+          }
+        });
+        const bioMap = JSON.parse(localStorage.getItem(BIO_KEY) || '{}');
+        const credsMap = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
+        bioMap[session.username] = cred.id;
+        credsMap[session.username] = session.password;
+        localStorage.setItem(BIO_KEY, JSON.stringify(bioMap));
+        localStorage.setItem(CREDS_KEY, JSON.stringify(credsMap));
+        toast('تم ربط البصمة بهذا الجهاز');
+      } catch (e) {
+        toast('تعذر ربط البصمة');
+      }
+    }
+
+    async function loginWithBiometric() {
+      const u = document.getElementById('loginUser').value.trim();
+      const bioMap = JSON.parse(localStorage.getItem(BIO_KEY) || '{}');
+      const credsMap = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
+      if (!u || !bioMap[u] || !credsMap[u]) return toast('اربط البصمة أولاً بعد الدخول بالباسورد');
+      try {
+        await navigator.credentials.get({
+          publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), userVerification: 'required', timeout: 60000 }
+        });
+        document.getElementById('loginPass').value = credsMap[u];
+        await loginWithPassword();
+      } catch (e) {
+        toast('فشل التحقق بالبصمة');
+      }
+    }
+
+    function showApp() {
+      document.getElementById('loginCard').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('sessionInfo').textContent = `${session.name} (${session.role === 'admin' ? 'أدمن' : 'حساب شخصي'})`;
+      if (session.role === 'admin') {
+        document.getElementById('adminCard').classList.remove('hidden');
+        document.getElementById('copySummaryBtn').classList.remove('hidden');
+        document.getElementById('adminDate').value = todayISO();
+      } else {
+        document.getElementById('userCard').classList.remove('hidden');
+        document.getElementById('userDrinkSelect').innerHTML = MENU.map(m => `<option value="${m.id}">${m.name} (${m.price} ج)</option>`).join('');
+      }
+    }
+
+    function logout() {
+      session = null;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    function calcOrder(order) {
+      let raw = 0;
+      const parts = [];
+      Object.entries((order && order.items) || {}).forEach(([id, qty]) => {
+        if (!qty) return;
+        const m = MENU.find(x => x.id === id);
+        if (!m) return;
+        raw += m.price * qty;
+        parts.push(`${qty} ${m.name}`);
+      });
+      const finalTotal = Math.max(MIN_CHARGE, raw);
+      return { raw, finalTotal, isMin: raw < MIN_CHARGE, text: parts.length ? parts.join(' + ') : 'مينيمم فقط' };
+    }
+
+    function renderUser() {
+      document.getElementById('userAttendanceBadge').textContent = `✅ تم إثبات حضورك اليوم (${myAttendance || nowTimeAr()})`;
+      document.getElementById('userPaymentSelect').value = myOrder.payment || '';
+      const c = calcOrder(myOrder);
+      const itemRows = Object.entries(myOrder.items || {})
+        .filter(([, qty]) => qty > 0)
+        .map(([id, qty]) => {
+          const m = MENU.find(x => x.id === id);
+          if (!m) return '';
+          return `
+            <div class="item-row">
+              <span>${m.name} × ${qty}</span>
+              <div class="row">
+                <button class="btn btn-soft btn-sm" onclick="changeMyQty('${id}', -1)">-</button>
+                <button class="btn btn-soft btn-sm" onclick="changeMyQty('${id}', 1)">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      document.getElementById('myOrderSummary').innerHTML = `
+        <strong>الطلب:</strong> ${c.text}<br/>
+        <strong>الحساب النهائي:</strong> ${c.finalTotal} ج.م (${c.isMin ? 'مينيمم' : 'بسعر الطلب'})<br/>
+        <strong>حالة الدفع:</strong> <span class="badge ${myOrder.paid ? 'badge-ok' : 'badge-no'}">${myOrder.paid ? 'تم الدفع' : 'لم يدفع بعد'}</span>
+        ${itemRows ? `<div class="items-list">${itemRows}</div>` : ''}
+      `;
+    }
+
+    async function syncMyOrder(msg = 'تم الحفظ في الشيت') {
+      myAttendance = myAttendance || nowTimeAr();
+      saveLocalCache();
+      renderUser();
+      try {
+        await apiPost({
+          action: 'checkInAndOrder',
+          username: session.username,
+          password: session.password,
+          date: todayISO(),
+          time: myAttendance,
+          order: myOrder
+        });
+        toast(msg);
+      } catch (e) {
+        toast('تعذر الحفظ في الشيت: ' + e.message);
+      }
+    }
+
+    async function addDrinkToMe() {
+      const drinkId = document.getElementById('userDrinkSelect').value;
+      const payment = document.getElementById('userPaymentSelect').value;
+      myOrder.items = myOrder.items || {};
+      myOrder.items[drinkId] = (myOrder.items[drinkId] || 0) + 1;
+      if (payment) myOrder.payment = payment;
+      await syncMyOrder('تمت الإضافة وحفظها في الشيت');
+    }
+
+    async function changeMyQty(drinkId, delta) {
+      myOrder.items = myOrder.items || {};
+      const next = (myOrder.items[drinkId] || 0) + delta;
+      if (next <= 0) delete myOrder.items[drinkId];
+      else myOrder.items[drinkId] = next;
+      await syncMyOrder('تم تحديث الكمية');
+    }
+
+    async function updatePaymentMethod() {
+      myOrder.payment = document.getElementById('userPaymentSelect').value;
+      await syncMyOrder('تم تحديث طريقة الدفع');
+    }
+
+    async function fetchAdminDb() {
+      try {
+        const data = await apiGet({ action: 'adminAll', key: ADMIN_PASS });
+        if (!data.ok) return toast('تعذر جلب بيانات الأدمن');
+        adminDb = data.db || { roster: [], days: {} };
+        saveLocalCache();
+        renderAdmin();
+      } catch (e) {
+        toast('تعذر الاتصال بالخادم');
+      }
+    }
+
+    async function addRosterUser() {
+      const name = document.getElementById('rosterName').value.trim();
+      const username = document.getElementById('rosterUser').value.trim();
+      const password = document.getElementById('rosterPass').value.trim();
+      if (!name || !username || !password) return toast('أكمل الاسم واليوزر والباسورد');
+      if ((adminDb.roster || []).some(r => r.username === username)) return toast('اليوزر موجود بالفعل');
+      adminDb.roster.push({ name, username, password });
+      try {
+        await apiPost({ action: 'adminSave', key: ADMIN_PASS, db: adminDb });
+        document.getElementById('rosterName').value = '';
+        document.getElementById('rosterUser').value = '';
+        document.getElementById('rosterPass').value = '';
+        saveLocalCache();
+        renderAdmin();
+        toast('تمت الإضافة');
+      } catch (e) {
+        toast('تعذر الحفظ: ' + e.message);
+      }
+    }
+
+    async function removeRosterUser(username) {
+      const prev = adminDb.roster.slice();
+      adminDb.roster = adminDb.roster.filter(r => r.username !== username);
+      try {
+        await apiPost({ action: 'adminSave', key: ADMIN_PASS, db: adminDb });
+        saveLocalCache();
+        renderAdmin();
+        toast('تم الحذف');
+      } catch (e) {
+        adminDb.roster = prev;
+        toast('تعذر الحذف: ' + e.message);
+      }
+    }
+
+    async function togglePaidAdmin(username) {
+      const d = document.getElementById('adminDate').value || todayISO();
+      if (!adminDb.days[d]) adminDb.days[d] = { attendance: {}, orders: {} };
+      const order = adminDb.days[d].orders[username] || { items: {}, payment: '', paid: false };
+      order.paid = !order.paid;
+      adminDb.days[d].orders[username] = order;
+      try {
+        await apiPost({ action: 'adminSave', key: ADMIN_PASS, db: adminDb });
+        saveLocalCache();
+        renderAdmin();
+        toast('تم تحديث حالة الدفع');
+      } catch (e) {
+        toast('تعذر التحديث: ' + e.message);
+      }
+    }
+
+    function renderAdmin() {
+      const d = document.getElementById('adminDate').value || todayISO();
+      const day = (adminDb.days && adminDb.days[d]) || { attendance: {}, orders: {} };
+      document.getElementById('adminTableBody').innerHTML = (adminDb.roster || []).map(r => {
+        const att = day.attendance[r.username];
+        const order = day.orders[r.username] || { items: {}, payment: '', paid: false };
+        const c = calcOrder(order);
+        return `
+          <tr>
+            <td><strong>${r.name}</strong></td>
+            <td>${r.username}</td>
+            <td>${att ? `<span class="badge badge-ok">حاضر (${att})</span>` : `<span class="badge badge-no">غائب</span>`}</td>
+            <td>${c.text}</td>
+            <td><strong>${c.finalTotal} ج</strong></td>
+            <td>${order.payment || '—'}</td>
+            <td>
+              <button class="btn btn-sm ${order.paid ? 'btn-green' : 'btn-soft'}" onclick="togglePaidAdmin('${r.username}')">${order.paid ? 'مدفوع' : 'تأكيد دفع'}</button>
+              <button class="btn btn-danger btn-sm" onclick="removeRosterUser('${r.username}')">حذف</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function copyDetailedSummary() {
+      const d = document.getElementById('adminDate').value || todayISO();
+      const day = (adminDb.days && adminDb.days[d]) || { attendance: {}, orders: {} };
+      const lines = [`☕ ملخص طلبات يوم ${d}`, ''];
+      const agg = {};
+      let grandTotal = 0;
+
+      (adminDb.roster || []).forEach(r => {
+        const order = day.orders[r.username] || { items: {}, payment: '', paid: false };
+        const c = calcOrder(order);
+        grandTotal += c.finalTotal;
+        lines.push(`• ${r.name}: ${c.text} — حسابه ${c.finalTotal} ج (${order.paid ? 'تم الدفع' : 'لم يدفع بعد'})`);
+        Object.entries(order.items || {}).forEach(([id, qty]) => {
+          if (!qty) return;
+          const m = MENU.find(x => x.id === id);
+          if (!m) return;
+          if (!agg[id]) agg[id] = { name: m.name, minQty: 0, regQty: 0 };
+          if (c.isMin) agg[id].minQty += qty;
+          else agg[id].regQty += qty;
+        });
+      });
+
+      lines.push('', 'إجمالي المشاريب:');
+      Object.values(agg).forEach(x => lines.push(`- ${x.name}: مينيمم ${x.minQty} | بسعره ${x.regQty}`));
+      lines.push('', `الإجمالي النهائي: ${grandTotal} جنيه`);
+
+      navigator.clipboard?.writeText(lines.join('\n')).then(() => toast('تم نسخ الملخص التفصيلي'));
+    }
+
+    try {
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (cached && cached.session) {
+        session = cached.session;
+        myOrder = cached.myOrder || myOrder;
+        myAttendance = cached.myAttendance || null;
+        adminDb = cached.adminDb || adminDb;
+        showApp();
+        if (session.role === 'admin') { renderAdmin(); fetchAdminDb(); }
+        else renderUser();
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>
