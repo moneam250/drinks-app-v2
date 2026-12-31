@@ -102,6 +102,15 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
       background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin-top: 8px;
     }
+    details.fold > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; list-style: none; user-select: none; }
+    details.fold > summary::-webkit-details-marker { display: none; }
+    details.fold > summary::after { content: '▼'; color: var(--primary); font-size: 0.85rem; }
+    details.fold[open] > summary::after { content: '▲'; }
+    .fold-body { margin-top: 12px; }
+    #currentCartList { display: flex; flex-wrap: wrap; gap: 8px; }
+    #currentCartList .cart-item { justify-content: flex-start; margin-top: 8px; gap: 14px; }
+    #orderFields:has(> #adminPersonPickerWrap.hidden) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 820px) { #orderFields:has(> #adminPersonPickerWrap.hidden) { grid-template-columns: 1fr; } }
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 0.83rem; }
     .modal-backdrop {
@@ -163,7 +172,7 @@
       </div>
 
       <div id="daysStripWrap" style="margin-top:10px;">
-        <div class="muted">سجل الأيام المسجلة (اضغط لفتح التفاصيل والحساب):</div>
+        <div class="muted">الأيام القديمة المتسجلة:</div>
         <div class="days-strip" id="daysStrip"></div>
       </div>
 
@@ -206,58 +215,56 @@
     </section>
 
     <!-- تسجيل طلب -->
-    <section class="card hidden" id="orderCard">
-      <div class="row" style="margin-bottom:10px;">
-        <h3 style="color:var(--primary);">📝 تسجيل طلب</h3>
-        <button class="btn btn-soft btn-sm hidden" id="enrollBioBtn" onclick="enrollBiometric()">🔐 ربط البصمة</button>
-      </div>
+    <details class="card fold hidden" id="orderCard" open>
+      <summary><h3 style="color:var(--primary);" id="orderTitle">📝 تسجيل طلب</h3></summary>
+      <div class="fold-body">
+        <button class="btn btn-soft btn-sm hidden" id="enrollBioBtn" onclick="enrollBiometric()" style="margin-bottom:10px;">🔐 ربط البصمة</button>
 
-      <div class="grid-3">
-        <div>
-          <label class="muted">اختيار سريع من المنيو</label>
-          <select id="quickSelect" onchange="onQuickSelectChange()" style="width:100%;margin-top:4px;"></select>
+        <div class="grid-3" id="orderFields">
+          <div id="adminPersonPickerWrap" class="hidden">
+            <label class="muted">الاسم</label>
+            <select id="adminPersonSelect" onchange="onAdminPersonChange()" style="width:100%;margin-top:4px;"></select>
+          </div>
+          <div>
+            <label class="muted">طريقة الدفع</label>
+            <select id="paymentSelect" style="width:100%;margin-top:4px;">
+              <option value="غير محدد">-- اختر طريقة الدفع --</option>
+              <option value="كاش">كاش</option>
+              <option value="انستاباي">انستاباي</option>
+              <option value="فودافون كاش">فودافون كاش</option>
+              <option value="وي باي">وي باي</option>
+            </select>
+          </div>
+          <div>
+            <label class="muted">اختيار سريع من المنيو</label>
+            <select id="quickSelect" onchange="onQuickSelectChange()" style="width:100%;margin-top:4px;"></select>
+          </div>
         </div>
-        <div>
-          <label class="muted">طريقة الدفع</label>
-          <select id="paymentSelect" style="width:100%;margin-top:4px;">
-            <option value="غير محدد">-- اختر طريقة الدفع --</option>
-            <option value="كاش">كاش</option>
-            <option value="انستاباي">انستاباي</option>
-            <option value="فودافون كاش">فودافون كاش</option>
-            <option value="وي باي">وي باي</option>
-          </select>
-        </div>
-        <div id="adminPersonPickerWrap" class="hidden">
-          <label class="muted">الاسم</label>
-          <select id="adminPersonSelect" onchange="onAdminPersonChange()" style="width:100%;margin-top:4px;"></select>
-        </div>
-      </div>
 
-      <div class="cart-box">
-        <div class="row">
-          <strong style="color:var(--primary);">🛒 أوردرك الحالي (عدّل الكمية أو زوّد صنف مباشرة)</strong>
-          <button class="btn btn-soft btn-sm" onclick="clearCurrentCart()">تفريغ الطلب</button>
+        <div class="cart-box">
+          <div class="row">
+            <strong style="color:var(--primary);">🛒 أوردرك الحالي (عدّل الكمية أو زوّد صنف مباشرة)</strong>
+            <button class="btn btn-soft btn-sm" onclick="clearCurrentCart()">تفريغ الطلب</button>
+          </div>
+          <div id="currentCartList"></div>
         </div>
-        <div id="currentCartList"></div>
-      </div>
 
-      <details class="menu-accordion" id="menuAccordion" open>
-        <summary>📋 المنيو والأسعار (اضغط لفتح / طي)</summary>
-        <div class="menu-accordion-body">
-          <input id="menuSearch" class="search-input" placeholder="ابحث عن مشروب..." oninput="renderMenuGrid()" />
-          <div class="cat-tabs" id="menuCatTabs"></div>
-          <div id="menuSectionsWrap"></div>
-        </div>
-      </details>
+        <details class="menu-accordion fold" id="menuAccordion">
+          <summary>📋 المنيو والأسعار (اضغط لفتح / طي)</summary>
+          <div class="menu-accordion-body">
+            <div id="menuSectionsWrap"></div>
+          </div>
+        </details>
 
-      <div class="row" style="margin-top:12px;">
-        <button class="btn btn-green" onclick="submitCurrentOrder()">✅ تسجيل / تحديث الطلب</button>
-        <div class="row">
-          <span class="muted" id="cartStatsText">المختار: 0 مشروب | الخام: 0 ج.م</span>
-          <span class="pill pill-bill" id="cartFinalBill">💳 المطلوب دفعه بالكامل: 60 ج.م</span>
+        <div class="row" style="margin-top:12px;">
+          <div class="row">
+            <span class="muted" id="cartStatsText">المختار: 0 مشروب | الخام: 0 ج.م</span>
+            <span class="pill pill-bill" id="cartFinalBill">💳 المطلوب دفعه بالكامل: 60 ج.م</span>
+          </div>
+          <button class="btn btn-green" onclick="submitCurrentOrder()">✅ تسجيل / تحديث الطلب</button>
         </div>
       </div>
-    </section>
+    </details>
 
     <!-- جدول الحاضرين النهارده (أدمن) -->
     <section class="card hidden" id="rosterTableCard">
@@ -282,6 +289,7 @@
               <th>المطلوب دفعه بالكامل</th>
               <th>طريقة الدفع</th>
               <th>الحالة</th>
+              <th>إجراء</th>
             </tr>
           </thead>
           <tbody id="rosterTableBody"></tbody>
@@ -297,8 +305,9 @@
       </div>
 
       <!-- إضافة يوزرز جدد + جدول الباسوردات -->
-      <div class="admin-section">
-        <h4 style="color:var(--primary);margin-bottom:8px;">إدارة الأشخاص والحسابات (إضافة / يوزر نيم / باسورد)</h4>
+      <details class="admin-section fold">
+        <summary><h4 style="color:var(--primary);">1) إدارة الأشخاص والحسابات (إضافة / يوزر نيم / باسورد)</h4></summary>
+        <div class="fold-body">
         <div class="grid-3" style="margin-bottom:10px;">
           <input id="rosterName" placeholder="الاسم" />
           <input id="rosterUser" placeholder="username" />
@@ -320,10 +329,12 @@
           </table>
         </div>
       </div>
+      </details>
 
       <!-- الأماكن -->
-      <div class="admin-section">
-        <h4 style="color:var(--primary);margin-bottom:8px;">1) الأماكن / الوجهات</h4>
+      <details class="admin-section fold">
+        <summary><h4 style="color:var(--primary);">2) الأماكن / الوجهات</h4></summary>
+        <div class="fold-body">
         <div class="row">
           <div>
             <span class="muted">المكان النشط:</span>
@@ -335,20 +346,25 @@
           </div>
         </div>
       </div>
+      </details>
 
       <!-- الأقسام -->
-      <div class="admin-section">
-        <h4 style="color:var(--primary);margin-bottom:8px;">3) إدارة الأقسام (Categories)</h4>
+      <details class="admin-section fold">
+        <summary><h4 style="color:var(--primary);">3) إدارة الأقسام (Categories)</h4></summary>
+        <div class="fold-body">
         <div class="row" style="margin-bottom:8px;">
           <input id="newCategoryName" placeholder="اسم قسم جديد..." />
           <button class="btn btn-accent btn-sm" onclick="addCategory()">+ إضافة قسم</button>
         </div>
         <div id="categoriesManageList"></div>
       </div>
+      </details>
 
       <!-- أصناف المنيو -->
-      <div class="admin-section">
-        <h4 style="color:var(--primary);margin-bottom:8px;">4) إضافة وتعديل أصناف المنيو (بزيادات 5 جنيه)</h4>
+      <details class="admin-section fold">
+        <summary><h4 style="color:var(--primary);">4) إضافة وتعديل أصناف المنيو</h4></summary>
+        <div class="fold-body">
+        <button class="btn btn-accent btn-sm" onclick="restoreDefaultMenu()" style="margin-bottom:12px;">📋 إضافة الأصناف الناقصة من منيو بنسوار</button>
         <div class="grid-3" style="margin-bottom:10px;">
           <select id="newItemCat"></select>
           <input id="newItemName" placeholder="اسم المشروب / الصنف" />
@@ -364,6 +380,7 @@
         </div>
         <div id="menuManageList"></div>
       </div>
+      </details>
     </section>
   </div>
 
@@ -502,7 +519,6 @@
     let adminDb = { roster: [], days: {}, venues: ['بنسوار', 'ونس'], activeVenue: 'بنسوار', categories: DEFAULT_CATEGORIES.slice(), menu: DEFAULT_MENU.slice() };
     let myOrder = { items: {}, payment: 'غير محدد', paid: false };
     let myAttendance = null;
-    let activeCat = 'الكل';
     let draftPrice = 25;
 
     function todayISO() {
@@ -714,6 +730,7 @@
       if (!document.getElementById('contextDate').value) document.getElementById('contextDate').value = todayISO();
 
       if (session.role === 'admin') {
+        document.getElementById('orderTitle').textContent = '📝 تسجيل طلب شخص';
         document.getElementById('toggleAdminPanelBtn').classList.remove('hidden');
         document.getElementById('copySummaryBtn').classList.remove('hidden');
         document.getElementById('rosterTableCard').classList.remove('hidden');
@@ -724,7 +741,7 @@
         document.getElementById('enrollBioBtn').classList.remove('hidden');
         document.getElementById('daysStripWrap').classList.add('hidden');
       }
-      renderVenuePill(); renderQuickSelect(); renderMenuTabs(); renderMenuGrid();
+      renderVenuePill(); renderQuickSelect(); renderMenuGrid();
     }
 
     function logout() { session = null; localStorage.removeItem(STORAGE_KEY); location.reload(); }
@@ -756,44 +773,30 @@
       addItemToCurrentCart(id, 1); document.getElementById('quickSelect').value = '';
     }
 
-    function renderMenuTabs() {
-      const cats = ['الكل', ...adminDb.categories];
-      document.getElementById('menuCatTabs').innerHTML = cats.map(c =>
-        `<button class="tab-btn ${c === activeCat ? 'active' : ''}" onclick="activeCat='${c}';renderMenuTabs();renderMenuGrid();">${c}</button>`
-      ).join('');
-    }
-
     function renderMenuGrid() {
-      const q = (document.getElementById('menuSearch').value || '').trim().toLowerCase();
-      const ord = getWorkingOrderRef();
-      const items = ord.items || {};
-      const catsToShow = activeCat === 'الكل' ? adminDb.categories : [activeCat];
-
-      document.getElementById('menuSectionsWrap').innerHTML = catsToShow.map(cat => {
-        const list = adminDb.menu.filter(m => m.cat === cat && (!q || m.name.toLowerCase().includes(q) || (m.note || '').toLowerCase().includes(q)));
+      const items = getWorkingOrderRef().items || {};
+      document.getElementById('menuSectionsWrap').innerHTML = adminDb.categories.map(cat => {
+        const list = adminDb.menu.filter(m => m.cat === cat);
         if (!list.length) return '';
         return `
           <div class="cat-heading">${cat}</div>
           <div class="menu-grid">
-            ${list.map(m => {
-              const qty = items[m.id] || 0;
-              return `
-                <div class="menu-card">
-                  <div class="menu-card-top">
-                    <div>
-                      <strong>${m.name}</strong>
-                      ${m.note ? `<div class="muted">${m.note}</div>` : ''}
-                    </div>
-                    <span class="menu-card-price">${m.price} ج</span>
+            ${list.map(m => `
+              <div class="menu-card">
+                <div class="menu-card-top">
+                  <div>
+                    <strong>${m.name}</strong>
+                    ${m.note ? `<div class="muted">${m.note}</div>` : ''}
                   </div>
-                  <div class="stepper">
-                    <button onclick="changeCurrentQty('${m.id}', -1)">-</button>
-                    <strong>${qty}</strong>
-                    <button onclick="changeCurrentQty('${m.id}', 1)">+</button>
-                  </div>
+                  <span class="menu-card-price">${m.price} ج</span>
                 </div>
-              `;
-            }).join('')}
+                <div class="stepper">
+                  <button onclick="changeCurrentQty('${m.id}', -1)">-</button>
+                  <strong>${items[m.id] || 0}</strong>
+                  <button onclick="changeCurrentQty('${m.id}', 1)">+</button>
+                </div>
+              </div>
+            `).join('')}
           </div>
         `;
       }).join('');
@@ -839,12 +842,12 @@
         if (!m) return '';
         return `
           <div class="cart-item">
-            <div><strong>${m.name}</strong> <span class="muted">(${Number(m.price || 0) * q} ج)</span></div>
+            <div><strong>${m.name}</strong><div class="muted">${m.price} ج (${Number(m.price || 0) * q} ج)</div></div>
             <div class="row">
               <button class="btn btn-soft btn-sm" onclick="changeCurrentQty('${id}', -1)">-</button>
               <strong>${q}</strong>
               <button class="btn btn-soft btn-sm" onclick="changeCurrentQty('${id}', 1)">+</button>
-              <button class="btn btn-danger btn-sm" onclick="removeCurrentItem('${id}')">حذف</button>
+              <button class="btn btn-danger btn-sm" onclick="removeCurrentItem('${id}')">✖</button>
             </div>
           </div>
         `;
@@ -909,20 +912,45 @@
         const data = await apiGet({ action: 'adminAll', key: session.password });
         if (!data.ok) return toast('تعذر جلب بيانات الأدمن');
         adminDb = normalizeDb(data.db); saveCache();
-        renderVenuePill(); renderQuickSelect(); renderMenuTabs(); renderMenuGrid();
+        renderVenuePill(); renderQuickSelect(); renderMenuGrid();
         renderDaysStrip(); renderAdminPersonSelect(); renderRosterTable(); renderAdminPanel();
       } catch (e) { toast('تعذر الاتصال بالخادم'); }
     }
 
     function renderDaysStrip() {
       const cur = document.getElementById('contextDate').value || todayISO();
-      const dates = Object.keys(adminDb.days || {}).sort().reverse();
+      const dates = Object.keys(adminDb.days || {}).filter(d => {
+        const day = adminDb.days[d] || {};
+        return Object.keys(day.attendance || {}).length || Object.values(day.orders || {}).some(o => Object.keys((o && o.items) || {}).length);
+      }).sort().reverse();
       document.getElementById('daysStrip').innerHTML = dates.map(d => {
-        const day = adminDb.days[d] || { attendance: {}, orders: {} };
-        const presentCount = Object.keys(day.attendance || {}).length;
-        let sum = 0; adminDb.roster.forEach(r => { sum += calcOrder((day.orders || {})[r.username]).total; });
-        return `<button class="day-chip ${d === cur ? 'active' : ''}" onclick="document.getElementById('contextDate').value='${d}';onContextDateChange();">📅 ${d} • ${adminDb.activeVenue} • ${presentCount} حاضر • ${sum} ج</button>`;
+        const day = adminDb.days[d];
+        const present = adminDb.roster.filter(r => day.attendance && day.attendance[r.username]);
+        let sum = 0; present.forEach(r => { sum += calcOrder((day.orders || {})[r.username]).total; });
+        return `<button class="day-chip ${d === cur ? 'active' : ''}" onclick="document.getElementById('contextDate').value='${d}';onContextDateChange();">📅 ${d} • ${adminDb.activeVenue} • ${present.length} فرد • ${sum} ج</button>`;
       }).join('');
+    }
+
+    // حذف شخص من حضور اليوم المختار فقط (يفضل موجود في قائمة الأشخاص)
+    async function removeAttendance(username) {
+      const d = document.getElementById('contextDate').value || todayISO();
+      const person = adminDb.roster.find(r => r.username === username);
+      if (!confirm(`حذف ${person ? person.name : username} من حضور يوم ${d}؟ طلبه في اليوم ده هيتمسح.`)) return;
+      try {
+        // نجيب آخر نسخة من الشيت الأول عشان ما نمسحش طلبات اتسجلت بعد فتح الصفحة
+        const data = await apiGet({ action: 'adminAll', key: session.password });
+        if (!data.ok) return toast('تعذر جلب البيانات');
+        const fresh = normalizeDb(data.db);
+        const day = fresh.days[d];
+        if (day) {
+          if (day.attendance) delete day.attendance[username];
+          if (day.orders) delete day.orders[username];
+        }
+        await apiPost({ action: 'adminSave', key: session.password, db: fresh });
+        adminDb = fresh; saveCache();
+        renderDaysStrip(); renderRosterTable(); renderCurrentCart(); renderMenuGrid();
+        toast('تم الحذف من الحضور');
+      } catch (e) { toast('تعذر الحذف: ' + e.message); }
     }
 
     function renderAdminPersonSelect() {
@@ -958,9 +986,10 @@
                 <option value="1" ${ord.paid ? 'selected' : ''}>تم الدفع</option>
               </select>
             </td>
+            <td>${att ? `<button class="btn btn-danger btn-sm" onclick="removeAttendance('${r.username}')">حذف</button>` : ''}</td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="7" class="muted">لا يوجد حاضرين مسجلين في هذا اليوم بعد.</td></tr>`;
+      }).join('') : `<tr><td colspan="8" class="muted">لا يوجد حاضرين مسجلين في هذا اليوم بعد.</td></tr>`;
     }
 
     async function quickTogglePaid(username, paid) {
@@ -1013,7 +1042,7 @@
     async function persistAdmin(msg = 'تم الحفظ') {
       try {
         await apiPost({ action: 'adminSave', key: session.password, db: adminDb });
-        saveCache(); renderVenuePill(); renderQuickSelect(); renderMenuTabs(); renderMenuGrid(); renderAdminPanel(); renderRosterTable(); toast(msg);
+        saveCache(); renderVenuePill(); renderQuickSelect(); renderMenuGrid(); renderAdminPanel(); renderRosterTable(); toast(msg);
       } catch (e) { toast('تعذر الحفظ: ' + e.message); }
     }
     async function changeActiveVenue(v) { adminDb.activeVenue = v; await persistAdmin('تم تغيير المكان النشط'); }
@@ -1035,6 +1064,19 @@
     }
     async function stepItemPrice(id, d) { const m = adminDb.menu.find(x => x.id === id); if (!m) return; m.price = Math.max(5, Number(m.price || 0) + d); await persistAdmin('تم تحديث السعر'); }
     async function deleteMenuItem(id) { adminDb.menu = adminDb.menu.filter(x => x.id !== id); await persistAdmin('تم حذف الصنف'); }
+    // يضيف الناقص فقط، من غير ما يمسح أو يغير أي صنف موجود
+    async function restoreDefaultMenu() {
+      const same = (a, b) => a.cat === b.cat && a.name.trim() === b.name.trim();
+      const missing = DEFAULT_MENU.filter(x => !adminDb.menu.some(m => same(m, x)));
+      if (!missing.length) return toast('المنيو كامل، مفيش أصناف ناقصة');
+      missing.forEach(x => {
+        const item = Object.assign({}, x);
+        if (adminDb.menu.some(m => m.id === item.id)) item.id = 'r_' + item.id;
+        adminDb.menu.push(item);
+        if (!adminDb.categories.includes(item.cat)) adminDb.categories.push(item.cat);
+      });
+      await persistAdmin(`تمت إضافة ${missing.length} صنف`);
+    }
     async function addRosterUser() {
       const name = document.getElementById('rosterName').value.trim(); const username = document.getElementById('rosterUser').value.trim(); const password = document.getElementById('rosterPass').value.trim();
       if (!name || !username || !password) return toast('أكمل البيانات');
