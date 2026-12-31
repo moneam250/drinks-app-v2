@@ -17,9 +17,9 @@
       --text: #2a1d14; --muted: #6e5c4f; --border: #e5d8c8; --radius: 14px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Cairo', 'Tajawal', sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 1040px; margin: 0 auto 48px; display: flex; flex-direction: column; gap: 14px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    body { font-family: 'Cairo', 'Tajawal', sans-serif; background: var(--bg); color: var(--text); padding: 14px; }
+    .container { max-width: 1140px; margin: 0 auto 56px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
     header.app-header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
       background: linear-gradient(135deg, #4a2e1b 0%, #6b4226 100%); color: #fff; border: none;
@@ -40,25 +40,49 @@
       border: 1px solid var(--border); background: #fff; color: var(--text);
     }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 780px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .badge { padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
     .badge-ok { background: var(--green-soft); color: var(--green); }
     .badge-no { background: var(--danger-soft); color: var(--danger); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: right; }
-    th { background: var(--surface-alt); color: var(--primary); }
+    .venue-tabs, .cat-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      font-family: inherit; font-weight: 700; border: 1px solid var(--border);
+      background: var(--surface-alt); color: var(--text); border-radius: 999px;
+      padding: 6px 14px; cursor: pointer; font-size: 0.88rem;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .menu-item {
+      border: 1px solid var(--border); background: #fff; border-radius: 12px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .menu-item .price { color: var(--accent); font-weight: 800; }
+    .cart-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin-top: 8px;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 7px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+    th { background: var(--surface-alt); color: var(--primary); white-space: nowrap; }
     .hidden { display: none !important; }
-    .muted { color: var(--muted); font-size: 0.86rem; }
-    .items-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-    .item-row {
-      display: flex; justify-content: space-between; align-items: center;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; z-index: 1000; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border);
+      width: 100%; max-width: 760px; max-height: 86vh; overflow-y: auto; padding: 18px;
     }
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
       background: var(--primary); color: #fff; padding: 10px 18px; border-radius: 999px;
-      font-weight: 700; z-index: 999; display: none;
+      font-weight: 700; z-index: 1200; display: none;
     }
     .toast.show { display: block; }
   </style>
@@ -76,6 +100,7 @@
       </div>
     </header>
 
+    <!-- شاشة الدخول -->
     <section class="card" id="loginCard">
       <h3 style="color:var(--primary);margin-bottom:10px;">تسجيل الدخول (حساب شخصي أو أدمن)</h3>
       <div class="grid-2" style="margin-bottom:10px;">
@@ -89,37 +114,80 @@
       <p class="muted" style="margin-top:8px;">البصمة تُربط بجهازك بعد أول دخول ناجح بالباسورد.</p>
     </section>
 
+    <!-- لوحة المستخدم -->
     <section class="card hidden" id="userCard">
       <div class="row" style="margin-bottom:12px;">
         <div>
           <h3 style="color:var(--primary);">طلبي وحضوري اليوم</h3>
           <span class="muted" id="userAttendanceBadge"></span>
         </div>
-        <button class="btn btn-soft btn-sm" onclick="enrollBiometric()">🔐 ربط البصمة بهذا الجهاز</button>
+        <div class="row">
+          <input type="date" id="userDate" onchange="onUserContextChange()" />
+          <button class="btn btn-soft btn-sm" onclick="enrollBiometric()">🔐 ربط البصمة</button>
+        </div>
       </div>
 
-      <div class="grid-2" style="margin-bottom:12px;">
-        <select id="userDrinkSelect"></select>
-        <select id="userPaymentSelect" onchange="updatePaymentMethod()">
-          <option value="">-- اختر طريقة الدفع --</option>
-          <option value="كاش">كاش</option>
-          <option value="انستاباي">انستاباي</option>
-          <option value="فودافون كاش">فودافون كاش</option>
-          <option value="وي باي">وي باي</option>
-        </select>
-      </div>
       <div class="row" style="margin-bottom:12px;">
-        <button class="btn btn-green" onclick="addDrinkToMe()">+ إضافة مشروب وحفظ</button>
-        <a class="btn btn-soft btn-sm" href="https://ipn.eg/S/mon3em250/instapay/3bExLk" target="_blank" rel="noopener">💳 إنستاباي</a>
+        <div class="venue-tabs">
+          <button class="tab-btn active" id="venue-bonswar" onclick="setVenue('bonswar')">بنسوار</button>
+          <button class="tab-btn" id="venue-wanas" onclick="setVenue('wanas')">ونس</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-accent btn-sm" onclick="openFullMenuModal()">📖 فتح المنيو الكبير</button>
+          <a class="btn btn-soft btn-sm" href="https://ipn.eg/S/mon3em250/instapay/3bExLk" target="_blank" rel="noopener">💳 إنستاباي</a>
+        </div>
       </div>
-      <div id="myOrderSummary" class="card" style="background:var(--bg);"></div>
+
+      <!-- المنيو الصغير (القائمة السريعة) -->
+      <div class="card" style="background:var(--bg);margin-bottom:12px;">
+        <div class="row" style="margin-bottom:8px;">
+          <strong style="color:var(--primary);">⚡ المنيو الصغير (قائمة سريعة)</strong>
+          <span class="muted" id="venueLabel">المكان: بنسوار</span>
+        </div>
+        <div class="menu-grid" id="quickMenuGrid"></div>
+      </div>
+
+      <!-- سلة الأوردر الحالي -->
+      <div class="cart-box">
+        <div class="row">
+          <strong style="color:var(--primary);">🛒 أوردرك الحالي (عدّل الكمية أو زوّد صنف مباشرة)</strong>
+          <button class="btn btn-danger btn-sm" onclick="clearMyCart()">تفريغ الطلب</button>
+        </div>
+
+        <div id="myCartItems"></div>
+
+        <div class="stats-bar">
+          <span id="myCountStat">المختار: 0 مشروب</span>
+          <span>|</span>
+          <span id="myRawStat">الخام: 0 ج.م</span>
+          <span>|</span>
+          <span id="myTotalStat">💳 المطلوب دفعه بالكامل: 60 ج.م</span>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
+          <select id="userPaymentSelect">
+            <option value="غير محدد">غير محدد</option>
+            <option value="كاش">كاش</option>
+            <option value="انستاباي">انستاباي</option>
+            <option value="فودافون كاش">فودافون كاش</option>
+            <option value="وي باي">وي باي</option>
+          </select>
+          <button class="btn btn-green" onclick="saveMyOrder()">✅ تسجيل / تحديث الطلب</button>
+        </div>
+      </div>
     </section>
 
+    <!-- لوحة الأدمن -->
     <section class="card hidden" id="adminCard">
       <div class="row" style="margin-bottom:12px;">
         <h3 style="color:var(--primary);">⚙️ لوحة الأدمن — كل الأشخاص والحضور</h3>
         <div class="row">
-          <input type="date" id="adminDate" onchange="fetchAdminDb()" />
+          <input type="date" id="adminDate" onchange="renderAdmin()" />
+          <select id="adminVenueFilter" onchange="renderAdmin()">
+            <option value="all">كل الأماكن</option>
+            <option value="bonswar">بنسوار</option>
+            <option value="wanas">ونس</option>
+          </select>
           <button class="btn btn-soft btn-sm" onclick="fetchAdminDb()">🔄 تحديث</button>
         </div>
       </div>
@@ -135,13 +203,69 @@
         <table>
           <thead>
             <tr>
-              <th>الاسم</th><th>اليوزر</th><th>الحضور اليوم</th><th>الطلب</th><th>الحساب</th><th>الدفع</th><th>إجراء</th>
+              <th>#</th>
+              <th>الاسم</th>
+              <th>المشاريب</th>
+              <th>الخام</th>
+              <th>المطلوب دفعه بالكامل</th>
+              <th>طريقة الدفع</th>
+              <th>الحالة</th>
+              <th>إجراء</th>
             </tr>
           </thead>
           <tbody id="adminTableBody"></tbody>
         </table>
       </div>
     </section>
+  </div>
+
+  <!-- مودال المنيو الكبير -->
+  <div class="modal-backdrop" id="fullMenuModal">
+    <div class="modal-card">
+      <div class="row" style="margin-bottom:10px;">
+        <h3 style="color:var(--primary);">📖 المنيو الكبير الكامل</h3>
+        <button class="btn btn-soft btn-sm" onclick="closeFullMenuModal()">إغلاق ✕</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="menuSearchInput" placeholder="ابحث عن مشروب..." oninput="renderFullMenu()" style="flex:1;min-width:200px;" />
+        <div class="cat-tabs" id="catTabs"></div>
+      </div>
+      <div class="menu-grid" id="fullMenuGrid"></div>
+    </div>
+  </div>
+
+  <!-- مودال تعديل طلب شخص من الأدمن -->
+  <div class="modal-backdrop" id="editUserModal">
+    <div class="modal-card">
+      <div class="row" style="margin-bottom:10px;">
+        <h3 style="color:var(--primary);" id="editUserTitle">تعديل طلب</h3>
+        <button class="btn btn-soft btn-sm" onclick="closeEditUserModal()">إغلاق ✕</button>
+      </div>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <select id="editDrinkSelect"></select>
+        <select id="editVenueSelect">
+          <option value="bonswar">بنسوار</option>
+          <option value="wanas">ونس</option>
+        </select>
+        <button class="btn btn-accent btn-sm" onclick="addDrinkToEditingUser()">+ إضافة مشروب</button>
+      </div>
+      <div id="editUserItems"></div>
+      <div class="grid-2" style="margin-top:12px;">
+        <select id="editPaymentSelect">
+          <option value="غير محدد">غير محدد</option>
+          <option value="كاش">كاش</option>
+          <option value="انستاباي">انستاباي</option>
+          <option value="فودافون كاش">فودافون كاش</option>
+          <option value="وي باي">وي باي</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:8px;font-weight:700;">
+          <input type="checkbox" id="editPaidCheckbox" /> تم الدفع
+        </label>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn btn-green" onclick="saveEditingUserOrder()">حفظ التعديلات</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -152,23 +276,46 @@
     const STORAGE_KEY = 'drinks_app_v2_data';
     const BIO_KEY = 'drinks_app_v2_bio_map';
     const CREDS_KEY = 'drinks_app_v2_device_creds';
-
-    // ضع هنا رابط الـ Web App (/exec) الناتج من مشروع Apps Script الخاص بك
     const API_URL_V2 = 'https://script.google.com/macros/s/AKfycbxv_V2adFGaVx8lusIwpssXCgRp1ghNohYqd_QOYrm3unMmzwzrxhpM6kaavLxp4eFYMg/exec';
 
+    const VENUES = {
+      bonswar: 'بنسوار',
+      wanas: 'ونس'
+    };
+
+    const CATEGORIES = ['الكل', 'ساخن', 'قهوة', 'بارد', 'عصائر ومشروبات'];
+
     const MENU = [
-      { id: 'bh1', name: 'شاي', price: 45 },
-      { id: 'bh3', name: 'شاي باللبن', price: 55 },
-      { id: 'bc1', name: 'قهوة تركى', price: 60 },
-      { id: 'bc2', name: 'قهوة فرنساوى', price: 70 },
-      { id: 'bs1', name: 'كازوزة', price: 60 },
-      { id: 'bi3', name: 'أيس لاتيه', price: 95 }
+      { id: 'bh1', name: 'شاي', cat: 'ساخن', prices: { bonswar: 45, wanas: 35 } },
+      { id: 'bh2', name: 'شاي نعناع', cat: 'ساخن', prices: { bonswar: 50, wanas: 40 } },
+      { id: 'bh3', name: 'شاي باللبن', cat: 'ساخن', prices: { bonswar: 55, wanas: 45 } },
+      { id: 'bh4', name: 'ينسون', cat: 'ساخن', prices: { bonswar: 45, wanas: 35 } },
+      { id: 'bh5', name: 'نعناع', cat: 'ساخن', prices: { bonswar: 45, wanas: 35 } },
+      { id: 'bh6', name: 'هوت سيدر', cat: 'ساخن', prices: { bonswar: 75, wanas: 65 } },
+      { id: 'bc1', name: 'قهوة تركى', cat: 'قهوة', prices: { bonswar: 60, wanas: 50 } },
+      { id: 'bc2', name: 'قهوة فرنساوى', cat: 'قهوة', prices: { bonswar: 70, wanas: 60 } },
+      { id: 'bc3', name: 'قهوة بندق', cat: 'قهوة', prices: { bonswar: 75, wanas: 65 } },
+      { id: 'bc4', name: 'إسبريسو سنجل', cat: 'قهوة', prices: { bonswar: 55, wanas: 45 } },
+      { id: 'bc5', name: 'إسبريسو دبل', cat: 'قهوة', prices: { bonswar: 75, wanas: 65 } },
+      { id: 'bc6', name: 'كابتشينو', cat: 'قهوة', prices: { bonswar: 85, wanas: 75 } },
+      { id: 'bs1', name: 'كازوزة', cat: 'بارد', prices: { bonswar: 60, wanas: 50 } },
+      { id: 'bi1', name: 'آيس كوفي', cat: 'بارد', prices: { bonswar: 85, wanas: 75 } },
+      { id: 'bi2', name: 'آيس موكا', cat: 'بارد', prices: { bonswar: 95, wanas: 85 } },
+      { id: 'bi3', name: 'أيس لاتيه', cat: 'بارد', prices: { bonswar: 95, wanas: 85 } },
+      { id: 'bj1', name: 'ليمون نعناع', cat: 'عصائر ومشروبات', prices: { bonswar: 70, wanas: 60 } },
+      { id: 'bj2', name: 'برتقال فريش', cat: 'عصائر ومشروبات', prices: { bonswar: 75, wanas: 65 } },
+      { id: 'bj3', name: 'مانجو', cat: 'عصائر ومشروبات', prices: { bonswar: 80, wanas: 70 } }
     ];
 
-    let session = null; // { role, username, password, name }
+    const QUICK_MENU_IDS = ['bh1', 'bh3', 'bc1', 'bc2', 'bs1', 'bi3', 'bj1', 'bj3'];
+
+    let session = null;
     let adminDb = { roster: [], days: {} };
-    let myOrder = { items: {}, payment: '', paid: false };
+    let myOrder = { venue: 'bonswar', items: {}, payment: 'غير محدد', paid: false };
     let myAttendance = null;
+    let activeCat = 'الكل';
+    let editingUsername = null;
+    let editingOrderDraft = null;
 
     function todayISO() {
       const d = new Date();
@@ -193,23 +340,13 @@
       } catch (e) {}
     }
 
-    function ensureApiConfigured() {
-      if (!API_URL_V2 || API_URL_V2.includes('PUT_YOUR_APPS_SCRIPT_EXEC_URL_HERE')) {
-        toast('حط رابط Web App (/exec) في API_URL_V2 الأول');
-        return false;
-      }
-      return true;
-    }
-
     async function apiGet(params) {
-      if (!ensureApiConfigured()) throw new Error('API_NOT_CONFIGURED');
       const qs = new URLSearchParams(params).toString();
       const res = await fetch(`${API_URL_V2}?${qs}&t=${Date.now()}`, { cache: 'no-store' });
       return res.json();
     }
 
     async function apiPost(payload) {
-      if (!ensureApiConfigured()) throw new Error('API_NOT_CONFIGURED');
       const res = await fetch(API_URL_V2, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -217,10 +354,38 @@
         redirect: 'follow'
       });
       const data = await res.json();
-      if (!data || !data.ok) {
-        throw new Error((data && data.error) || 'SAVE_FAILED');
-      }
+      if (!data || !data.ok) throw new Error((data && data.error) || 'SAVE_FAILED');
       return data;
+    }
+
+    function itemPrice(item, venue) {
+      const v = VENUES[venue] ? venue : 'bonswar';
+      return (item.prices && (item.prices[v] ?? item.prices.bonswar)) || 0;
+    }
+
+    function calcOrder(order) {
+      const venue = (order && VENUES[order.venue]) ? order.venue : 'bonswar';
+      let raw = 0;
+      let count = 0;
+      const parts = [];
+      Object.entries((order && order.items) || {}).forEach(([id, qty]) => {
+        if (!qty) return;
+        const m = MENU.find(x => x.id === id);
+        if (!m) return;
+        const p = itemPrice(m, venue);
+        raw += p * qty;
+        count += qty;
+        parts.push(`${qty} ${m.name}`);
+      });
+      const total = Math.max(MIN_CHARGE, raw);
+      return {
+        raw,
+        count,
+        total,
+        isMin: raw < MIN_CHARGE,
+        venue,
+        text: parts.length ? parts.join(' + ') : 'بدون مشروب (مينيمم)'
+      };
     }
 
     async function loginWithPassword() {
@@ -237,23 +402,16 @@
       }
 
       try {
-        const date = todayISO();
+        const date = document.getElementById('userDate').value || todayISO();
         const data = await apiGet({ action: 'userData', username: u, password: p, date });
         if (!data.ok) return toast('بيانات الدخول غير صحيحة');
 
         session = { role: 'user', username: u, password: p, name: data.user.name };
-        myOrder = data.order || { items: {}, payment: '', paid: false };
+        myOrder = Object.assign({ venue: 'bonswar', items: {}, payment: 'غير محدد', paid: false }, data.order || {});
         myAttendance = data.attendanceTime || nowTimeAr();
 
         if (!data.attendanceTime) {
-          await apiPost({
-            action: 'checkInAndOrder',
-            username: u,
-            password: p,
-            date,
-            time: myAttendance,
-            order: myOrder
-          });
+          await apiPost({ action: 'checkInAndOrder', username: u, password: p, date, time: myAttendance, order: myOrder });
         }
         saveLocalCache();
         showApp();
@@ -264,7 +422,7 @@
     }
 
     async function enrollBiometric() {
-      if (!session || session.role !== 'user' || !window.PublicKeyCredential) return toast('البصمة غير مدعومة على هذا الجهاز');
+      if (!session || session.role !== 'user' || !window.PublicKeyCredential) return toast('البصمة غير مدعومة');
       try {
         const cred = await navigator.credentials.create({
           publicKey: {
@@ -311,10 +469,11 @@
       if (session.role === 'admin') {
         document.getElementById('adminCard').classList.remove('hidden');
         document.getElementById('copySummaryBtn').classList.remove('hidden');
-        document.getElementById('adminDate').value = todayISO();
+        if (!document.getElementById('adminDate').value) document.getElementById('adminDate').value = todayISO();
       } else {
         document.getElementById('userCard').classList.remove('hidden');
-        document.getElementById('userDrinkSelect').innerHTML = MENU.map(m => `<option value="${m.id}">${m.name} (${m.price} ج)</option>`).join('');
+        if (!document.getElementById('userDate').value) document.getElementById('userDate').value = todayISO();
+        renderQuickMenu();
       }
     }
 
@@ -324,49 +483,135 @@
       location.reload();
     }
 
-    function calcOrder(order) {
-      let raw = 0;
-      const parts = [];
-      Object.entries((order && order.items) || {}).forEach(([id, qty]) => {
-        if (!qty) return;
-        const m = MENU.find(x => x.id === id);
-        if (!m) return;
-        raw += m.price * qty;
-        parts.push(`${qty} ${m.name}`);
+    function setVenue(venue) {
+      myOrder.venue = venue;
+      document.getElementById('venue-bonswar').classList.toggle('active', venue === 'bonswar');
+      document.getElementById('venue-wanas').classList.toggle('active', venue === 'wanas');
+      document.getElementById('venueLabel').textContent = `المكان: ${VENUES[venue]}`;
+      renderQuickMenu();
+      renderFullMenu();
+      renderUser();
+    }
+
+    function renderQuickMenu() {
+      const venue = myOrder.venue || 'bonswar';
+      const items = MENU.filter(m => QUICK_MENU_IDS.includes(m.id));
+      document.getElementById('quickMenuGrid').innerHTML = items.map(m => `
+        <div class="menu-item">
+          <strong>${m.name}</strong>
+          <span class="price">${itemPrice(m, venue)} ج.م</span>
+          <button class="btn btn-primary btn-sm" onclick="addDrink('${m.id}')">+ أضف</button>
+        </div>
+      `).join('');
+    }
+
+    function openFullMenuModal() {
+      document.getElementById('fullMenuModal').classList.add('open');
+      document.getElementById('catTabs').innerHTML = CATEGORIES.map(cat => `
+        <button class="tab-btn ${cat === activeCat ? 'active' : ''}" onclick="selectCat('${cat}')">${cat}</button>
+      `).join('');
+      renderFullMenu();
+    }
+
+    function closeFullMenuModal() {
+      document.getElementById('fullMenuModal').classList.remove('open');
+    }
+
+    function selectCat(cat) {
+      activeCat = cat;
+      openFullMenuModal();
+    }
+
+    function renderFullMenu() {
+      const venue = myOrder.venue || 'bonswar';
+      const q = (document.getElementById('menuSearchInput').value || '').trim().toLowerCase();
+      const list = MENU.filter(m => {
+        const matchCat = activeCat === 'الكل' || m.cat === activeCat;
+        const matchQ = !q || m.name.toLowerCase().includes(q);
+        return matchCat && matchQ;
       });
-      const finalTotal = Math.max(MIN_CHARGE, raw);
-      return { raw, finalTotal, isMin: raw < MIN_CHARGE, text: parts.length ? parts.join(' + ') : 'مينيمم فقط' };
+      document.getElementById('fullMenuGrid').innerHTML = list.map(m => `
+        <div class="menu-item">
+          <strong>${m.name}</strong>
+          <span class="muted">${m.cat}</span>
+          <span class="price">${itemPrice(m, venue)} ج.م</span>
+          <button class="btn btn-primary btn-sm" onclick="addDrink('${m.id}')">+ أضف للأوردر</button>
+        </div>
+      `).join('');
+    }
+
+    function addDrink(drinkId) {
+      myOrder.items = myOrder.items || {};
+      myOrder.items[drinkId] = (myOrder.items[drinkId] || 0) + 1;
+      saveLocalCache();
+      renderUser();
+      toast('تمت الإضافة للأوردر');
+    }
+
+    function changeQty(drinkId, delta) {
+      myOrder.items = myOrder.items || {};
+      const next = (myOrder.items[drinkId] || 0) + delta;
+      if (next <= 0) delete myOrder.items[drinkId];
+      else myOrder.items[drinkId] = next;
+      saveLocalCache();
+      renderUser();
+    }
+
+    function clearMyCart() {
+      myOrder.items = {};
+      saveLocalCache();
+      renderUser();
+      toast('تم تفريغ الطلب');
     }
 
     function renderUser() {
-      document.getElementById('userAttendanceBadge').textContent = `✅ تم إثبات حضورك اليوم (${myAttendance || nowTimeAr()})`;
-      document.getElementById('userPaymentSelect').value = myOrder.payment || '';
-      const c = calcOrder(myOrder);
-      const itemRows = Object.entries(myOrder.items || {})
-        .filter(([, qty]) => qty > 0)
-        .map(([id, qty]) => {
-          const m = MENU.find(x => x.id === id);
-          if (!m) return '';
-          return `
-            <div class="item-row">
-              <span>${m.name} × ${qty}</span>
-              <div class="row">
-                <button class="btn btn-soft btn-sm" onclick="changeMyQty('${id}', -1)">-</button>
-                <button class="btn btn-soft btn-sm" onclick="changeMyQty('${id}', 1)">+</button>
-              </div>
-            </div>
-          `;
-        }).join('');
+      const venue = myOrder.venue || 'bonswar';
+      document.getElementById('venue-bonswar').classList.toggle('active', venue === 'bonswar');
+      document.getElementById('venue-wanas').classList.toggle('active', venue === 'wanas');
+      document.getElementById('venueLabel').textContent = `المكان: ${VENUES[venue]}`;
+      document.getElementById('userAttendanceBadge').textContent = `✅ تم إثبات حضورك (${myAttendance || nowTimeAr()})`;
+      document.getElementById('userPaymentSelect').value = myOrder.payment || 'غير محدد';
 
-      document.getElementById('myOrderSummary').innerHTML = `
-        <strong>الطلب:</strong> ${c.text}<br/>
-        <strong>الحساب النهائي:</strong> ${c.finalTotal} ج.م (${c.isMin ? 'مينيمم' : 'بسعر الطلب'})<br/>
-        <strong>حالة الدفع:</strong> <span class="badge ${myOrder.paid ? 'badge-ok' : 'badge-no'}">${myOrder.paid ? 'تم الدفع' : 'لم يدفع بعد'}</span>
-        ${itemRows ? `<div class="items-list">${itemRows}</div>` : ''}
-      `;
+      const c = calcOrder(myOrder);
+      const entries = Object.entries(myOrder.items || {}).filter(([, qty]) => qty > 0);
+      document.getElementById('myCartItems').innerHTML = entries.length ? entries.map(([id, qty]) => {
+        const m = MENU.find(x => x.id === id);
+        if (!m) return '';
+        const p = itemPrice(m, venue);
+        return `
+          <div class="cart-item">
+            <div><strong>${m.name}</strong> <span class="muted">(${p * qty} ج.م)</span></div>
+            <div class="row">
+              <button class="btn btn-soft btn-sm" onclick="changeQty('${id}', -1)">-</button>
+              <strong>${qty}</strong>
+              <button class="btn btn-soft btn-sm" onclick="changeQty('${id}', 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<p class="muted" style="margin-top:8px;">لم تختر أي مشروب بعد — اختَر من القائمة السريعة أو افتح المنيو.</p>`;
+
+      document.getElementById('myCountStat').textContent = `المختار: ${c.count} مشروب`;
+      document.getElementById('myRawStat').textContent = `الخام: ${c.raw} ج.م`;
+      document.getElementById('myTotalStat').textContent = `💳 المطلوب دفعه بالكامل: ${c.total} ج.م`;
     }
 
-    async function syncMyOrder(msg = 'تم الحفظ في الشيت') {
+    async function onUserContextChange() {
+      if (!session || session.role !== 'user') return;
+      const date = document.getElementById('userDate').value || todayISO();
+      try {
+        const data = await apiGet({ action: 'userData', username: session.username, password: session.password, date });
+        if (data.ok) {
+          myOrder = Object.assign({ venue: 'bonswar', items: {}, payment: 'غير محدد', paid: false }, data.order || {});
+          myAttendance = data.attendanceTime || null;
+          saveLocalCache();
+          renderUser();
+        }
+      } catch (e) {}
+    }
+
+    async function saveMyOrder() {
+      const date = document.getElementById('userDate').value || todayISO();
+      myOrder.payment = document.getElementById('userPaymentSelect').value || 'غير محدد';
       myAttendance = myAttendance || nowTimeAr();
       saveLocalCache();
       renderUser();
@@ -375,36 +620,14 @@
           action: 'checkInAndOrder',
           username: session.username,
           password: session.password,
-          date: todayISO(),
+          date,
           time: myAttendance,
           order: myOrder
         });
-        toast(msg);
+        toast('تم تسجيل / تحديث الطلب في الشيت');
       } catch (e) {
-        toast('تعذر الحفظ في الشيت: ' + e.message);
+        toast('تعذر الحفظ: ' + e.message);
       }
-    }
-
-    async function addDrinkToMe() {
-      const drinkId = document.getElementById('userDrinkSelect').value;
-      const payment = document.getElementById('userPaymentSelect').value;
-      myOrder.items = myOrder.items || {};
-      myOrder.items[drinkId] = (myOrder.items[drinkId] || 0) + 1;
-      if (payment) myOrder.payment = payment;
-      await syncMyOrder('تمت الإضافة وحفظها في الشيت');
-    }
-
-    async function changeMyQty(drinkId, delta) {
-      myOrder.items = myOrder.items || {};
-      const next = (myOrder.items[drinkId] || 0) + delta;
-      if (next <= 0) delete myOrder.items[drinkId];
-      else myOrder.items[drinkId] = next;
-      await syncMyOrder('تم تحديث الكمية');
-    }
-
-    async function updatePaymentMethod() {
-      myOrder.payment = document.getElementById('userPaymentSelect').value;
-      await syncMyOrder('تم تحديث طريقة الدفع');
     }
 
     async function fetchAdminDb() {
@@ -453,39 +676,117 @@
       }
     }
 
-    async function togglePaidAdmin(username) {
+    function openEditUserModal(username) {
+      const person = (adminDb.roster || []).find(r => r.username === username);
+      if (!person) return;
+      const d = document.getElementById('adminDate').value || todayISO();
+      const day = (adminDb.days && adminDb.days[d]) || { attendance: {}, orders: {} };
+      const existing = day.orders[username] || { venue: 'bonswar', items: {}, payment: 'غير محدد', paid: false };
+
+      editingUsername = username;
+      editingOrderDraft = JSON.parse(JSON.stringify(existing));
+      editingOrderDraft.venue = editingOrderDraft.venue || 'bonswar';
+      editingOrderDraft.items = editingOrderDraft.items || {};
+      editingOrderDraft.payment = editingOrderDraft.payment || 'غير محدد';
+
+      document.getElementById('editUserTitle').textContent = `تعديل طلب: ${person.name}`;
+      document.getElementById('editVenueSelect').value = editingOrderDraft.venue;
+      document.getElementById('editPaymentSelect').value = editingOrderDraft.payment;
+      document.getElementById('editPaidCheckbox').checked = Boolean(editingOrderDraft.paid);
+      document.getElementById('editDrinkSelect').innerHTML = MENU.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+      renderEditUserItems();
+      document.getElementById('editUserModal').classList.add('open');
+    }
+
+    function closeEditUserModal() {
+      document.getElementById('editUserModal').classList.remove('open');
+      editingUsername = null;
+      editingOrderDraft = null;
+    }
+
+    function addDrinkToEditingUser() {
+      if (!editingOrderDraft) return;
+      const id = document.getElementById('editDrinkSelect').value;
+      editingOrderDraft.items[id] = (editingOrderDraft.items[id] || 0) + 1;
+      renderEditUserItems();
+    }
+
+    function changeEditingQty(id, delta) {
+      if (!editingOrderDraft) return;
+      const next = (editingOrderDraft.items[id] || 0) + delta;
+      if (next <= 0) delete editingOrderDraft.items[id];
+      else editingOrderDraft.items[id] = next;
+      renderEditUserItems();
+    }
+
+    function renderEditUserItems() {
+      const venue = document.getElementById('editVenueSelect').value || 'bonswar';
+      const entries = Object.entries(editingOrderDraft.items || {}).filter(([, qty]) => qty > 0);
+      document.getElementById('editUserItems').innerHTML = entries.length ? entries.map(([id, qty]) => {
+        const m = MENU.find(x => x.id === id);
+        if (!m) return '';
+        return `
+          <div class="cart-item">
+            <span>${m.name} (${itemPrice(m, venue) * qty} ج)</span>
+            <div class="row">
+              <button class="btn btn-soft btn-sm" onclick="changeEditingQty('${id}', -1)">-</button>
+              <strong>${qty}</strong>
+              <button class="btn btn-soft btn-sm" onclick="changeEditingQty('${id}', 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<p class="muted">بدون مشروب (مينيمم)</p>`;
+    }
+
+    async function saveEditingUserOrder() {
+      if (!editingUsername || !editingOrderDraft) return;
       const d = document.getElementById('adminDate').value || todayISO();
       if (!adminDb.days[d]) adminDb.days[d] = { attendance: {}, orders: {} };
-      const order = adminDb.days[d].orders[username] || { items: {}, payment: '', paid: false };
-      order.paid = !order.paid;
-      adminDb.days[d].orders[username] = order;
+      editingOrderDraft.venue = document.getElementById('editVenueSelect').value;
+      editingOrderDraft.payment = document.getElementById('editPaymentSelect').value;
+      editingOrderDraft.paid = document.getElementById('editPaidCheckbox').checked;
+      adminDb.days[d].orders[editingUsername] = editingOrderDraft;
+
       try {
         await apiPost({ action: 'adminSave', key: ADMIN_PASS, db: adminDb });
         saveLocalCache();
+        closeEditUserModal();
         renderAdmin();
-        toast('تم تحديث حالة الدفع');
+        toast('تم حفظ تعديل الطلب');
       } catch (e) {
-        toast('تعذر التحديث: ' + e.message);
+        toast('تعذر الحفظ: ' + e.message);
       }
     }
 
     function renderAdmin() {
       const d = document.getElementById('adminDate').value || todayISO();
+      const venueFilter = document.getElementById('adminVenueFilter').value || 'all';
       const day = (adminDb.days && adminDb.days[d]) || { attendance: {}, orders: {} };
-      document.getElementById('adminTableBody').innerHTML = (adminDb.roster || []).map(r => {
+
+      const rows = (adminDb.roster || []).filter(r => {
+        const order = day.orders[r.username] || { venue: 'bonswar' };
+        return venueFilter === 'all' || (order.venue || 'bonswar') === venueFilter;
+      });
+
+      document.getElementById('adminTableBody').innerHTML = rows.map((r, idx) => {
         const att = day.attendance[r.username];
-        const order = day.orders[r.username] || { items: {}, payment: '', paid: false };
+        const order = day.orders[r.username] || { venue: 'bonswar', items: {}, payment: 'غير محدد', paid: false };
         const c = calcOrder(order);
+        const drinksText = c.isMin && c.count === 0 ? 'بدون مشروب (مينيمم)' : `${c.text}${c.isMin ? ' (مينيمم)' : ''}`;
         return `
           <tr>
-            <td><strong>${r.name}</strong></td>
-            <td>${r.username}</td>
-            <td>${att ? `<span class="badge badge-ok">حاضر (${att})</span>` : `<span class="badge badge-no">غائب</span>`}</td>
-            <td>${c.text}</td>
-            <td><strong>${c.finalTotal} ج</strong></td>
-            <td>${order.payment || '—'}</td>
+            <td>${idx + 1}</td>
             <td>
-              <button class="btn btn-sm ${order.paid ? 'btn-green' : 'btn-soft'}" onclick="togglePaidAdmin('${r.username}')">${order.paid ? 'مدفوع' : 'تأكيد دفع'}</button>
+              <strong>${r.name}</strong><br/>
+              <span class="muted">${att ? `حاضر ${att}` : 'غائب'} • ${VENUES[order.venue || 'bonswar']}</span>
+            </td>
+            <td>${drinksText}</td>
+            <td>${c.raw} ج</td>
+            <td><strong>${c.total} ج</strong></td>
+            <td>${order.payment || 'غير محدد'}</td>
+            <td><span class="badge ${order.paid ? 'badge-ok' : 'badge-no'}">${order.paid ? 'مدفوع' : 'لم يدفع بعد'}</span></td>
+            <td>
+              <button class="btn btn-soft btn-sm" onclick="openEditUserModal('${r.username}')">تعديل</button>
               <button class="btn btn-danger btn-sm" onclick="removeRosterUser('${r.username}')">حذف</button>
             </td>
           </tr>
@@ -501,10 +802,10 @@
       let grandTotal = 0;
 
       (adminDb.roster || []).forEach(r => {
-        const order = day.orders[r.username] || { items: {}, payment: '', paid: false };
+        const order = day.orders[r.username] || { venue: 'bonswar', items: {}, payment: 'غير محدد', paid: false };
         const c = calcOrder(order);
-        grandTotal += c.finalTotal;
-        lines.push(`• ${r.name}: ${c.text} — حسابه ${c.finalTotal} ج (${order.paid ? 'تم الدفع' : 'لم يدفع بعد'})`);
+        grandTotal += c.total;
+        lines.push(`• ${r.name}: ${c.text} — حسابه ${c.total} ج (${order.paid ? 'تم الدفع' : 'لم يدفع بعد'})`);
         Object.entries(order.items || {}).forEach(([id, qty]) => {
           if (!qty) return;
           const m = MENU.find(x => x.id === id);
@@ -526,7 +827,7 @@
       const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (cached && cached.session) {
         session = cached.session;
-        myOrder = cached.myOrder || myOrder;
+        myOrder = Object.assign({ venue: 'bonswar', items: {}, payment: 'غير محدد', paid: false }, cached.myOrder || {});
         myAttendance = cached.myAttendance || null;
         adminDb = cached.adminDb || adminDb;
         showApp();
